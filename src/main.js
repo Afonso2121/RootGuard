@@ -1,0 +1,18 @@
+import ServerRoomScene from './serverRoomScene.js';
+
+new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game',
+    pixelArt: true,
+    scale: {
+        mode: Phaser.Scale.FIT,
+        autoCenter: Phaser.Scale.CENTER_BOTH,
+        width: 1435,
+        height: 1096,
+    },
+    physics: {
+        default: 'arcade',
+        arcade: { debug: true }, // desligar no fim
+    },
+    scene: [ServerRoomScene],
+});
