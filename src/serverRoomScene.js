@@ -1,6 +1,22 @@
 const FRAME_W = 313;
 const FRAME_H = 313;
 const SPEED = 155;
+const BLOCKS = [
+    // Paredes
+    [0, 0, 1435, 385],
+    [0, 0, 165, 1096],
+    [1270, 0, 165, 1096],
+    [0, 800, 630, 296],
+    [795, 800, 640, 296],
+
+    // Mobília
+    [200, 470, 270, 200],
+    [610, 370, 230, 290],
+    [1015, 540, 180, 130],
+    [1115, 385, 160, 45],
+    [170, 725, 100, 75],
+    [1170, 715, 105, 85],
+];
 
 export default class ServerRoomScene extends Phaser.Scene {
     constructor() {
@@ -23,6 +39,21 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.player.setCollideWorldBounds(true);
         this.player.body.setSize(140, 100);
         this.player.body.setOffset(87, 178);
+
+        this.walls = this.physics.add.staticGroup();
+        for (const [x, y, width, height] of BLOCKS) {
+            const wall = this.add.rectangle(
+                x + width / 2,
+                y + height / 2,
+                width,
+                height,
+                0xff0000,
+                0
+            );
+            this.physics.add.existing(wall, true);
+            this.walls.add(wall);
+        }
+        this.physics.add.collider(this.player, this.walls);
 
         const dirs = { down: 0, up: 12 };
         for (const [name, start] of Object.entries(dirs)) {
