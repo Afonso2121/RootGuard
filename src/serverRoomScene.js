@@ -1,3 +1,5 @@
+import Incident from './Incident.js';
+
 const FRAME_W = 313;
 const FRAME_H = 313;
 const SPEED = 155;
@@ -133,9 +135,14 @@ export default class ServerRoomScene extends Phaser.Scene {
 
         this.cursors = this.input.keyboard.createCursorKeys();
         this.wasd = this.input.keyboard.addKeys('W,A,S,D');
+
+        this.terminalOpen = false;
+        this.incident = new Incident();
     }
 
     update() {
+        if (this.terminalOpen) return;
+
         const left = this.cursors.left.isDown || this.wasd.A.isDown;
         const right = this.cursors.right.isDown || this.wasd.D.isDown;
         const up = this.cursors.up.isDown || this.wasd.W.isDown;
@@ -173,8 +180,12 @@ export default class ServerRoomScene extends Phaser.Scene {
     }
 
     interact(id) {
+        if (id === 'computer') {
+            this.openTerminal();
+            return;
+        }
+
         const messages = {
-            computer: 'Terminal (por implementar)',
             nas: 'NAS (por implementar)',
             book: 'Manual (por implementar)',
         };
@@ -182,5 +193,80 @@ export default class ServerRoomScene extends Phaser.Scene {
 
         this.toast.setText(messages[id]).setVisible(true);
         this.time.delayedCall(1500, () => this.toast.setVisible(false));
+    }
+
+    openTerminal() {
+        if (this.terminalOpen) return;
+        this.terminalOpen = true;
+
+        this.player.setVelocity(0);
+        this.player.anims.stop();
+        this.input.keyboard.resetKeys();
+        this.input.keyboard.enabled = false;
+        this.prompt.setVisible(false);
+
+        const html = `
+            <div style="width:900px;background:#050805;border:3px solid #00ff66;border-radius:8px;
+                        font-family:monospace;font-size:20px;color:#00ff66;padding:16px;">
+                <div style="color:#888;margin-bottom:8px;">RootGuard Terminal — Esc para sair</div>
+                <div id="out" style="height:300px;overflow-y:auto;white-space:pre-wrap;"></div>
+                <div style="display:flex;margin-top:8px;">
+                    <span>root@server:~#&nbsp;</span>
+                    <input id="cmd" type="text" autocomplete="off" spellcheck="false"
+                           style="flex:1;background:transparent;border:none;outline:none;
+                                  color:#00ff66;font:inherit;caret-color:#00ff66;" />
+                </div>
+            </div>`;
+
+        this.terminalDom = this.add.dom(717, 548).createFromHTML(html).setDepth(200);
+        const node = this.terminalDom.node;
+        const out = node.querySelector('#out');
+        const input = node.querySelector('#cmd');
+        this.termOut = out;
+        out.textContent = this.incident.logLines.join('\n');
+
+        input.addEventListener('keydown', (event) => {
+            event.stopPropagation();
+            if (event.key === 'Escape') this.closeTerminal();
+            if (event.key === 'Enter') {
+                const command = input.value;
+                input.value = '';
+                this.runCommand(command);
+            }
+        });
+
+        setTimeout(() => input.focus(), 50);
+    }
+
+    runCommand(raw) {
+        const print = (text) => {
+            this.termOut.textContent += `\n${text}`;
+            this.termOut.scrollTop = this.termOut.scrollHeight;
+        };
+
+        print(`root@server:~# ${raw}`);
+
+        if (raw.trim() === 'clear') {
+            this.termOut.textContent = '';
+            return;
+        }
+
+        const result = this.incident.check(raw);
+        print(result.message);
+
+        if (result.status === 'success') {
+            this.time.delayedCall(1200, () => {
+                this.incident = new Incident();
+                this.closeTerminal();
+            });
+        }
+    }
+
+    closeTerminal() {
+        if (!this.terminalOpen) return;
+        this.terminalDom.destroy();
+        this.terminalOpen = false;
+        this.input.keyboard.enabled = true;
+        this.input.keyboard.resetKeys();
     }
 }

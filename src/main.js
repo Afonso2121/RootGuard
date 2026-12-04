@@ -14,5 +14,6 @@ new Phaser.Game({
         default: 'arcade',
         arcade: { debug: true }, // desligar no fim
     },
+    dom: { createContainer: true },
     scene: [ServerRoomScene],
 });
