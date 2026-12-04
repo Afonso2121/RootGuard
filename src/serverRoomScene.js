@@ -1,6 +1,11 @@
 const FRAME_W = 313;
 const FRAME_H = 313;
 const SPEED = 155;
+const ZONES = [
+    { id: 'computer', label: 'Prime E para usar o terminal', rect: [220, 650, 230, 65] },
+    { id: 'nas', label: 'Prime E para inspecionar a NAS', rect: [625, 640, 200, 65] },
+    { id: 'book', label: 'Prime E para ler o manual', rect: [1025, 650, 160, 65] },
+];
 const BLOCKS = [
     // Paredes
     [0, 0, 1435, 385],
@@ -10,9 +15,9 @@ const BLOCKS = [
     [795, 800, 640, 296],
 
     // Mobília
-    [200, 470, 270, 200],
+    [208, 478, 254, 184],
     [610, 370, 230, 290],
-    [1015, 540, 180, 130],
+    [1023, 548, 164, 114],
     [1115, 385, 160, 45],
     [170, 725, 100, 75],
     [1170, 715, 105, 85],
@@ -54,6 +59,47 @@ export default class ServerRoomScene extends Phaser.Scene {
             this.walls.add(wall);
         }
         this.physics.add.collider(this.player, this.walls);
+
+        this.zones = ZONES.map((zoneData) => {
+            const [x, y, width, height] = zoneData.rect;
+            const zone = this.add.zone(
+                x + width / 2,
+                y + height / 2,
+                width,
+                height
+            );
+            this.physics.add.existing(zone, true);
+            zone.interactId = zoneData.id;
+            zone.label = zoneData.label;
+            return zone;
+        });
+
+        this.keyE = this.input.keyboard.addKey('E');
+        this.activeZone = null;
+
+        this.prompt = this.add
+            .text(717, 1040, '', {
+                fontFamily: 'monospace',
+                fontSize: '28px',
+                color: '#00ff66',
+                backgroundColor: '#000000',
+                padding: { x: 16, y: 8 },
+            })
+            .setOrigin(0.5)
+            .setDepth(100)
+            .setVisible(false);
+
+        this.toast = this.add
+            .text(717, 100, '', {
+                fontFamily: 'monospace',
+                fontSize: '28px',
+                color: '#ffffff',
+                backgroundColor: '#222244',
+                padding: { x: 16, y: 8 },
+            })
+            .setOrigin(0.5)
+            .setDepth(100)
+            .setVisible(false);
 
         const dirs = { down: 0, up: 12 };
         for (const [name, start] of Object.entries(dirs)) {
@@ -112,5 +158,29 @@ export default class ServerRoomScene extends Phaser.Scene {
             const idle = { down: 0, left: 4, right: 8, up: 12 };
             this.player.setFrame(idle[this.facing]);
         }
+
+        this.activeZone =
+            this.zones.find((zone) => this.physics.overlap(this.player, zone)) || null;
+
+        if (this.activeZone) {
+            this.prompt.setText(this.activeZone.label).setVisible(true);
+            if (Phaser.Input.Keyboard.JustDown(this.keyE)) {
+                this.interact(this.activeZone.interactId);
+            }
+        } else {
+            this.prompt.setVisible(false);
+        }
+    }
+
+    interact(id) {
+        const messages = {
+            computer: 'Terminal (por implementar)',
+            nas: 'NAS (por implementar)',
+            book: 'Manual (por implementar)',
+        };
+        console.log('Interação:', id);
+
+        this.toast.setText(messages[id]).setVisible(true);
+        this.time.delayedCall(1500, () => this.toast.setVisible(false));
     }
 }
