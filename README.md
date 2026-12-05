@@ -54,6 +54,10 @@
 
 ### Colisões e interações na sala do servidor
 
+**Problema:** O técnico podia spawnar dentro da zona limitada por colisão e conseguia mover-se dentro dela até encontrar uma saída.
+
+**Solução:** O ponto de spawn foi colocado no corredor, por baixo da porta da sala, em `(717, 1000)`, com o técnico virado para cima.
+
 **Problema:** O técnico atravessava paredes e objetos do cenário.
 
 **Solução:** Foram adicionados blocos de colisão estáticos para as paredes e a mobília, com o jogador a colidir com esse grupo.

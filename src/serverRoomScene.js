@@ -4,6 +4,7 @@ import { MANUAL } from './manual.js';
 const FRAME_W = 313;
 const FRAME_H = 313;
 const SPEED = 155;
+const SPAWN = { x: 717, y: 1000 }; // corredor, por baixo da porta da sala
 // Retângulos de interação em coordenadas do cenário; ficam junto à frente dos objetos.
 const ZONES = [
     { id: 'computer', label: 'Prime E para usar o terminal', rect: [220, 650, 230, 65] },
@@ -44,7 +45,7 @@ export default class ServerRoomScene extends Phaser.Scene {
     create() {
         this.add.image(0, 0, 'server_room').setOrigin(0);
 
-        this.player = this.physics.add.sprite(400, 450, 'player', 0);
+        this.player = this.physics.add.sprite(SPAWN.x, SPAWN.y, 'player', 12);
         this.player.setScale(0.6);
         this.player.setCollideWorldBounds(true);
         // A hitbox fica nos pés para corresponder ao ponto de contacto com o cenário.
@@ -138,7 +139,7 @@ export default class ServerRoomScene extends Phaser.Scene {
             frameRate: 6,
             repeat: -1,
         });
-        this.facing = 'down';
+        this.facing = 'up';
 
         this.cursors = this.input.keyboard.createCursorKeys();
         this.wasd = this.input.keyboard.addKeys('W,A,S,D');
