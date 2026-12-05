@@ -1,3 +1,4 @@
+import BootScene from './BootScene.js';
 import ServerRoomScene from './serverRoomScene.js';
 
 new Phaser.Game({
@@ -16,5 +17,5 @@ new Phaser.Game({
     },
     // Necessário para apresentar o terminal e o manual como elementos HTML.
     dom: { createContainer: true },
-    scene: [ServerRoomScene],
+    scene: [BootScene, ServerRoomScene],
 });

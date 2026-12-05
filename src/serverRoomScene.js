@@ -5,6 +5,8 @@ const FRAME_W = 313;
 const FRAME_H = 313;
 const SPEED = 155;
 const SPAWN = { x: 717, y: 1000 }; // corredor, por baixo da porta da sala
+const START_LIVES = 3;
+const INCIDENT_TIME = 45000;
 // Retângulos de interação em coordenadas do cenário; ficam junto à frente dos objetos.
 const ZONES = [
     { id: 'computer', label: 'Prime E para usar o terminal', rect: [220, 650, 230, 65] },
@@ -32,14 +34,6 @@ const BLOCKS = [
 export default class ServerRoomScene extends Phaser.Scene {
     constructor() {
         super('ServerRoom');
-    }
-
-    preload() {
-        this.load.image('server_room', '../images/server_room.png');
-        this.load.spritesheet('player', '../images/Technician.png', {
-            frameWidth: FRAME_W,
-            frameHeight: FRAME_H,
-        });
     }
 
     create() {
@@ -146,10 +140,32 @@ export default class ServerRoomScene extends Phaser.Scene {
 
         this.terminalOpen = false;
         this.manualOpen = false;
-        this.incident = new Incident();
+        this.lives = START_LIVES;
+        this.score = 0;
+        this.gameOver = false;
+        this.startIncident();
+
+        this.hud = this.add
+            .text(30, 20, '', {
+                fontFamily: 'monospace',
+                fontSize: '30px',
+                color: '#ffffff',
+                backgroundColor: '#000000aa',
+                padding: { x: 14, y: 8 },
+            })
+            .setDepth(100);
     }
 
-    update() {
+    update(time, delta) {
+        if (this.gameOver) return;
+
+        this.timeLeft -= delta;
+        if (this.timeLeft <= 0) {
+            this.failIncident();
+            return;
+        }
+        this.updateHud();
+
         // Mantém o técnico parado enquanto o manual está aberto, mas permite fechá-lo.
         if (this.manualOpen) {
             if (
@@ -283,6 +299,7 @@ export default class ServerRoomScene extends Phaser.Scene {
         const out = node.querySelector('#out');
         const input = node.querySelector('#cmd');
         this.termOut = out;
+        this.termInput = input;
         out.textContent = this.incident.logLines.join('\n');
 
         input.addEventListener('keydown', (event) => {
@@ -317,11 +334,54 @@ export default class ServerRoomScene extends Phaser.Scene {
         print(result.message);
 
         if (result.status === 'success') {
-            this.time.delayedCall(1200, () => {
-                this.incident = new Incident();
-                this.closeTerminal();
-            });
+            this.termInput.disabled = true;
+            this.resolveIncident();
+            this.time.delayedCall(1200, () => this.closeTerminal());
         }
+    }
+
+    startIncident() {
+        this.incident = new Incident();
+        this.timeLeft = INCIDENT_TIME;
+    }
+
+    resolveIncident() {
+        const bonus = Math.round(this.timeLeft / 1000) * 10;
+        this.score += 100 + bonus;
+        this.startIncident();
+    }
+
+    failIncident() {
+        this.lives--;
+        this.closeTerminal();
+        this.closeManual();
+
+        if (this.lives <= 0) {
+            this.endGame();
+            return;
+        }
+        this.showToast('Tempo esgotado! O cliente abandonou. -1 vida');
+        this.startIncident();
+    }
+
+    endGame() {
+        this.gameOver = true;
+        this.player.setVelocity(0);
+        this.player.anims.stop();
+        this.prompt.setVisible(false);
+        this.showToast(`GAME OVER — Pontuação: ${this.score}`, 3000);
+        this.time.delayedCall(3000, () => this.scene.restart());
+    }
+
+    showToast(text, ms = 2000) {
+        this.toast.setText(text).setVisible(true);
+        this.time.delayedCall(ms, () => this.toast.setVisible(false));
+    }
+
+    updateHud() {
+        const secs = Math.ceil(this.timeLeft / 1000);
+        this.hud.setText(`Vidas: ${this.lives}   Pontos: ${this.score}   Tempo: ${secs}s`);
+        this.hud.setColor(secs <= 10 ? '#ff5555' : '#ffffff');
     }
 
     closeTerminal() {
