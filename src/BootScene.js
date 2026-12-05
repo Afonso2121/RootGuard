@@ -5,6 +5,7 @@ export default class BootScene extends Phaser.Scene {
 
     preload() {
         this.load.image('server_room', '../images/server_room.png');
+        this.load.image('main_room', '../images/main_room.png');
         this.load.spritesheet('technician', '../images/Technician.png', {
             frameWidth: 313,
             frameHeight: 313,
@@ -12,6 +13,6 @@ export default class BootScene extends Phaser.Scene {
     }
 
     create() {
-        this.scene.start('ServerRoom');
+        this.scene.start('Reception');
     }
 }
