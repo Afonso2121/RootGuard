@@ -14,6 +14,7 @@ new Phaser.Game({
         default: 'arcade',
         arcade: { debug: true }, // desligar no fim
     },
+    // Necessário para apresentar o terminal e o manual como elementos HTML.
     dom: { createContainer: true },
     scene: [ServerRoomScene],
 });

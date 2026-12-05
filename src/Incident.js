@@ -12,6 +12,7 @@ export default class Incident {
 
     buildLog() {
         const entries = [];
+        // O IP atacante aparece mais vezes para poder ser identificado nos registos.
         for (let i = 0; i < 4; i++) entries.push(Incident.randomIp());
         for (let i = 0; i < 9; i++) entries.push(this.ip);
         Phaser.Utils.Array.Shuffle(entries);
@@ -37,9 +38,11 @@ export default class Incident {
     check(raw) {
         const command = raw.trim().replace(/\s+/g, ' ');
         const safeIp = this.ip.replace(/\./g, '\\.');
+        // Aceita apenas a regra de bloqueio dirigida ao IP deste incidente.
         const valid = new RegExp(
             `^(sudo )?iptables -A INPUT -s ${safeIp}(/32)? -j (DROP|REJECT)$`
         );
+        // Distingue uma regra completa com IP errado de sintaxe incompleta.
         const iptablesCommand =
             /^(sudo )?iptables -A INPUT -s [\d.]+(?:\/32)? -j (DROP|REJECT)$/;
 

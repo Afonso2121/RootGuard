@@ -1,14 +1,17 @@
 import Incident from './Incident.js';
+import { MANUAL } from './manual.js';
 
 const FRAME_W = 313;
 const FRAME_H = 313;
 const SPEED = 155;
+// Retângulos de interação em coordenadas do cenário; ficam junto à frente dos objetos.
 const ZONES = [
     { id: 'computer', label: 'Prime E para usar o terminal', rect: [220, 650, 230, 65] },
     { id: 'nas', label: 'Prime E para inspecionar a NAS', rect: [625, 640, 200, 65] },
     { id: 'book', label: 'Prime E para ler o manual', rect: [1025, 650, 160, 65] },
 ];
 const BLOCKS = [
+    // Retângulos [x, y, largura, altura] para paredes e mobília.
     // Paredes
     [0, 0, 1435, 385],
     [0, 0, 165, 1096],
@@ -44,9 +47,11 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.player = this.physics.add.sprite(400, 450, 'player', 0);
         this.player.setScale(0.6);
         this.player.setCollideWorldBounds(true);
+        // A hitbox fica nos pés para corresponder ao ponto de contacto com o cenário.
         this.player.body.setSize(140, 100);
         this.player.body.setOffset(87, 178);
 
+        // Os retângulos invisíveis impedem o jogador de atravessar paredes e objetos.
         this.walls = this.physics.add.staticGroup();
         for (const [x, y, width, height] of BLOCKS) {
             const wall = this.add.rectangle(
@@ -62,6 +67,7 @@ export default class ServerRoomScene extends Phaser.Scene {
         }
         this.physics.add.collider(this.player, this.walls);
 
+        // Zonas estáticas usadas apenas para detetar proximidade, sem bloquear o jogador.
         this.zones = ZONES.map((zoneData) => {
             const [x, y, width, height] = zoneData.rect;
             const zone = this.add.zone(
@@ -77,6 +83,7 @@ export default class ServerRoomScene extends Phaser.Scene {
         });
 
         this.keyE = this.input.keyboard.addKey('E');
+        this.keyEsc = this.input.keyboard.addKey('ESC');
         this.activeZone = null;
 
         this.prompt = this.add
@@ -137,10 +144,22 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.wasd = this.input.keyboard.addKeys('W,A,S,D');
 
         this.terminalOpen = false;
+        this.manualOpen = false;
         this.incident = new Incident();
     }
 
     update() {
+        // Mantém o técnico parado enquanto o manual está aberto, mas permite fechá-lo.
+        if (this.manualOpen) {
+            if (
+                Phaser.Input.Keyboard.JustDown(this.keyE) ||
+                Phaser.Input.Keyboard.JustDown(this.keyEsc)
+            ) {
+                this.closeManual();
+            }
+            return;
+        }
+
         if (this.terminalOpen) return;
 
         const left = this.cursors.left.isDown || this.wasd.A.isDown;
@@ -166,6 +185,7 @@ export default class ServerRoomScene extends Phaser.Scene {
             this.player.setFrame(idle[this.facing]);
         }
 
+        // A interação é ativada quando a hitbox dos pés entra numa zona.
         this.activeZone =
             this.zones.find((zone) => this.physics.overlap(this.player, zone)) || null;
 
@@ -184,10 +204,13 @@ export default class ServerRoomScene extends Phaser.Scene {
             this.openTerminal();
             return;
         }
+        if (id === 'book') {
+            this.openManual();
+            return;
+        }
 
         const messages = {
             nas: 'NAS (por implementar)',
-            book: 'Manual (por implementar)',
         };
         console.log('Interação:', id);
 
@@ -195,10 +218,46 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.time.delayedCall(1500, () => this.toast.setVisible(false));
     }
 
+    openManual() {
+        if (this.manualOpen) return;
+        this.manualOpen = true;
+        this.player.setVelocity(0);
+        this.player.anims.stop();
+        this.prompt.setVisible(false);
+
+        // Constrói o conteúdo do manual a partir dos dados partilhados em manual.js.
+        const sections = MANUAL.map((section) => `
+            <h3 style="margin:14px 0 6px;color:#ffd23f;">${section.title}</h3>
+            ${section.entries.map((entry) => `
+                <div style="margin-bottom:8px;">
+                    ${entry.cmd ? `<code style="color:#00ff66;background:#0a0f0a;padding:2px 6px;">${entry.cmd}</code><br>` : ''}
+                    <span style="color:#d8d2c0;">${entry.desc}</span>
+                </div>`).join('')}
+        `).join('');
+
+        const html = `
+            <div style="width:760px;max-height:600px;overflow-y:auto;background:#2b2418;
+                        border:4px solid #c9a24a;border-radius:8px;padding:20px 28px;
+                        font-family:monospace;font-size:20px;">
+                <h2 style="margin:0;color:#ffd23f;">Manual de Segurança</h2>
+                <div style="color:#9a8f73;margin-bottom:4px;">E ou Esc para fechar</div>
+                ${sections}
+            </div>`;
+
+        this.manualDom = this.add.dom(717, 548).createFromHTML(html).setDepth(200);
+    }
+
+    closeManual() {
+        if (!this.manualOpen) return;
+        this.manualDom.destroy();
+        this.manualOpen = false;
+    }
+
     openTerminal() {
         if (this.terminalOpen) return;
         this.terminalOpen = true;
 
+        // Evita que as teclas escritas no terminal também controlem o técnico.
         this.player.setVelocity(0);
         this.player.anims.stop();
         this.input.keyboard.resetKeys();
@@ -226,6 +285,7 @@ export default class ServerRoomScene extends Phaser.Scene {
         out.textContent = this.incident.logLines.join('\n');
 
         input.addEventListener('keydown', (event) => {
+            // Impede o Phaser de receber as teclas digitadas no campo de comando.
             event.stopPropagation();
             if (event.key === 'Escape') this.closeTerminal();
             if (event.key === 'Enter') {
@@ -251,6 +311,7 @@ export default class ServerRoomScene extends Phaser.Scene {
             return;
         }
 
+        // A classe Incident valida o comando sem executar iptables no computador.
         const result = this.incident.check(raw);
         print(result.message);
 
