@@ -95,6 +95,31 @@ export default class ReceptionScene extends Phaser.Scene {
             .setOrigin(0.5)
             .setDepth(100)
             .setVisible(false);
+
+        if (gm.message) {
+            this.showMessage(gm.message);
+            gm.message = '';
+        }
+    }
+
+    showMessage(text, ms = 3000) {
+        if (!this.msg) {
+            this.msg = this.add
+                .text(717, 100, '', {
+                    fontFamily: 'monospace',
+                    fontSize: '28px',
+                    color: '#ffffff',
+                    backgroundColor: '#222244',
+                    padding: { x: 14, y: 8 },
+                    align: 'center',
+                    wordWrap: { width: 1100 },
+                })
+                .setOrigin(0.5)
+                .setDepth(100);
+        }
+        this.msg.setText(text).setVisible(true);
+        this.msgTimer?.remove();
+        this.msgTimer = this.time.delayedCall(ms, () => this.msg.setVisible(false));
     }
 
     showClient() {

@@ -3,12 +3,12 @@ import Player from './Player.js';
 import gm from './GameManager.js';
 
 const SPAWN = { x: 717, y: 1000 }; // corredor, por baixo da porta da sala
-const INCIDENT_TIME = 45000;
 // Retângulos de interação em coordenadas do cenário; ficam junto à frente dos objetos.
 const ZONES = [
     { id: 'computer', label: 'Prime E para usar o terminal', rect: [220, 650, 230, 65] },
     { id: 'nas', label: 'Prime E para inspecionar a NAS', rect: [625, 640, 200, 65] },
     { id: 'book', label: 'Prime E para ler o manual', rect: [1025, 650, 160, 65] },
+    { id: 'exit', label: 'Prime E para desistir do cliente', rect: [630, 1040, 165, 56] },
 ];
 const BLOCKS = [
     // Retângulos [x, y, largura, altura] para paredes e mobília.
@@ -77,6 +77,7 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.keyE = this.input.keyboard.addKey('E');
         this.keyEsc = this.input.keyboard.addKey('ESC');
         this.activeZone = null;
+        this.exitArmed = false;
 
         this.prompt = this.add
             .text(717, 1040, '', {
@@ -104,12 +105,11 @@ export default class ServerRoomScene extends Phaser.Scene {
 
         this.terminalOpen = false;
         this.manualOpen = false;
-        this.gameOver = false;
-        this.incidentResolved = false;
         this.incident = gm.current.incident;
-        this.timeLeft = INCIDENT_TIME;
+        this.leaving = false;
+        gm.startTimer();
 
-        this.hud = this.add
+        this.hudText = this.add
             .text(30, 20, '', {
                 fontFamily: 'monospace',
                 fontSize: '30px',
@@ -121,14 +121,17 @@ export default class ServerRoomScene extends Phaser.Scene {
     }
 
     update(time, delta) {
-        if (this.gameOver || this.incidentResolved) return;
+        if (this.leaving) return;
 
-        this.timeLeft -= delta;
-        if (this.timeLeft <= 0) {
-            this.failIncident();
+        if (gm.tick(delta)) {
+            this.expel();
             return;
         }
-        this.updateHud();
+
+        const secs = Math.ceil(gm.timeLeft() / 1000);
+        this.hudText
+            .setText(`Vidas: ${gm.lives}   Pontos: ${gm.score}   Tempo: ${secs}s`)
+            .setColor(secs <= 10 ? '#ff5555' : '#ffffff');
 
         // Mantém o técnico parado enquanto o manual está aberto, mas permite fechá-lo.
         if (this.manualOpen) {
@@ -146,20 +149,26 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.player.move();
 
         // A interação é ativada quando a hitbox dos pés entra numa zona.
-        this.activeZone =
-            this.zones.find((zone) => this.physics.overlap(this.player, zone)) || null;
+        const zone = this.zones.find((item) => this.physics.overlap(this.player, item));
+        this.activeZone = zone || null;
 
-        if (this.activeZone) {
-            this.prompt.setText(this.activeZone.label).setVisible(true);
+        if (zone) {
+            const text =
+                zone.interactId === 'exit' && this.exitArmed
+                    ? 'Prime E outra vez para confirmar: o cliente vai-se embora e perdes 1 vida'
+                    : zone.label;
+            this.prompt.setText(text).setVisible(true);
             if (Phaser.Input.Keyboard.JustDown(this.keyE)) {
-                this.interact(this.activeZone.interactId);
+                this.interact(zone.interactId);
             }
         } else {
             this.prompt.setVisible(false);
+            this.exitArmed = false;
         }
     }
 
     interact(id) {
+        if (id === 'exit') return this.tryGiveUp();
         if (id === 'computer') {
             this.openTerminal();
             return;
@@ -176,6 +185,17 @@ export default class ServerRoomScene extends Phaser.Scene {
 
         this.toast.setText(messages[id]).setVisible(true);
         this.time.delayedCall(1500, () => this.toast.setVisible(false));
+    }
+
+    tryGiveUp() {
+        if (!this.exitArmed) {
+            this.exitArmed = true;
+            return;
+        }
+        this.leaving = true;
+        gm.giveUp();
+        gm.message = 'Desististe do cliente. -1 vida';
+        this.scene.start('Reception');
     }
 
     openManual() {
@@ -212,6 +232,23 @@ export default class ServerRoomScene extends Phaser.Scene {
             </div>`;
 
         this.manualDom = this.add.dom(717, 548).createFromHTML(html).setDepth(200);
+    }
+
+    expel() {
+        this.leaving = true;
+        this.closeTerminal();
+        this.closeManual();
+
+        gm.giveUp();
+        if (gm.lives <= 0) {
+            const score = gm.score;
+            gm.reset();
+            gm.message = `GAME OVER — Pontuação: ${score}`;
+        } else {
+            gm.clientDelayPending = true;
+            gm.message = 'Tempo esgotado! O cliente abandonou e foste expulso da sala. -1 vida';
+        }
+        this.scene.start('Reception');
     }
 
     closeManual() {
@@ -284,51 +321,16 @@ export default class ServerRoomScene extends Phaser.Scene {
         print(result.message);
 
         if (result.status === 'success') {
+            this.leaving = true;
             this.termInput.disabled = true;
-            this.incidentResolved = true;
             gm.solve();
             this.time.delayedCall(1200, () => this.scene.start('Reception'));
         }
     }
 
-    failIncident() {
-        gm.lives--;
-        this.incidentResolved = true;
-        this.closeTerminal();
-        this.closeManual();
-
-        if (gm.lives <= 0) {
-            this.endGame();
-            return;
-        }
-        gm.client = null;
-        gm.current = null;
-        gm.clientDelayPending = true;
-        this.showToast('Tempo esgotado! O cliente abandonou. -1 vida');
-        this.time.delayedCall(2000, () => this.scene.start('Reception'));
-    }
-
-    endGame() {
-        this.gameOver = true;
-        this.player.setVelocity(0);
-        this.player.anims.stop();
-        this.prompt.setVisible(false);
-        this.showToast(`GAME OVER — Pontuação: ${gm.score}`, 3000);
-        this.time.delayedCall(3000, () => {
-            gm.reset();
-            this.scene.start('Reception');
-        });
-    }
-
     showToast(text, ms = 2000) {
         this.toast.setText(text).setVisible(true);
         this.time.delayedCall(ms, () => this.toast.setVisible(false));
-    }
-
-    updateHud() {
-        const secs = Math.ceil(this.timeLeft / 1000);
-        this.hud.setText(`Vidas: ${gm.lives}   Pontos: ${gm.score}   Tempo: ${secs}s`);
-        this.hud.setColor(secs <= 10 ? '#ff5555' : '#ffffff');
     }
 
     closeTerminal() {
