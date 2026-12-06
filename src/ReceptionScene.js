@@ -2,8 +2,45 @@ import Player from './Player.js';
 
 const W = 1435;
 const H = 1096;
-const SPAWN = { x: 717, y: 800 };
-const BLOCKS = [];
+const SPAWN = { x: 718, y: 868 }; // dentro da sala, mesmo em cima da porta de vidro
+const INTERACT_DIST = 170;
+const CLIENT_SCALE = 0.5;
+const CLIENT_HEIGHT = 122;
+
+const CLIENT_FRAMES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+
+// x, y = base da cadeira; side indica o lado da sala.
+const CHAIRS = [
+    { x: 212, y: 500, side: 'left' },
+    { x: 212, y: 672, side: 'left' },
+    { x: 212, y: 834, side: 'left' },
+    { x: 1222, y: 500, side: 'right' },
+    { x: 1222, y: 672, side: 'right' },
+    { x: 1222, y: 834, side: 'right' },
+];
+
+// [x, y, largura, altura]
+const BLOCKS = [
+    // Paredes
+    [0, 0, 1435, 375], // parede de cima (inclui estante, quadro, máquinas e plantas)
+    [0, 0, 137, 1096], // esquerda
+    [1300, 0, 135, 1096], // direita
+    [0, 964, 605, 132], // baixo, à esquerda da porta
+    [830, 964, 605, 132], // baixo, à direita da porta
+
+    // Mobília
+    [505, 299, 426, 119], // balcão
+    [159, 396, 94, 120], // cadeiras esquerda
+    [159, 565, 94, 120],
+    [159, 729, 94, 120],
+    [1187, 396, 94, 120], // cadeiras direita
+    [1187, 565, 94, 120],
+    [1187, 729, 94, 120],
+    [279, 535, 89, 177], // mesa esquerda (com planta)
+    [1068, 535, 89, 177], // mesa direita
+    [151, 853, 91, 113], // plantas dos cantos
+    [1196, 853, 91, 113],
+];
 
 export default class ReceptionScene extends Phaser.Scene {
     constructor() {
@@ -11,7 +48,7 @@ export default class ReceptionScene extends Phaser.Scene {
     }
 
     create() {
-        this.add.image(0, 0, 'main_room').setOrigin(0).setDisplaySize(W, H);
+        this.add.image(0, 0, 'main_room2').setOrigin(0).setDisplaySize(W, H);
 
         this.walls = this.physics.add.staticGroup();
         for (const [x, y, w, h] of BLOCKS) {
@@ -22,9 +59,78 @@ export default class ReceptionScene extends Phaser.Scene {
 
         this.player = new Player(this, SPAWN.x, SPAWN.y, 'up');
         this.physics.add.collider(this.player, this.walls);
+        this.player.setDepth(10);
+
+        const chair = CHAIRS[0];
+        this.client = this.add
+            .sprite(chair.x, chair.y, 'clients', Phaser.Utils.Array.GetRandom(CLIENT_FRAMES))
+            .setOrigin(0.5, 1)
+            .setScale(CLIENT_SCALE)
+            .setFlipX(chair.side === 'right');
+
+        // Alerta por cima do cliente: círculo amarelo com "!" e salto contínuo
+        const alertX = this.client.x;
+        const alertY = this.client.y - CLIENT_HEIGHT - 35;
+        const alertBg = this.add.circle(0, 0, 20, 0xffd23f).setStrokeStyle(6, 0x000000);
+        const alertMark = this.add
+            .text(0, 0, '!', {
+                fontFamily: 'monospace',
+                fontSize: '38px',
+                fontStyle: 'bold',
+                color: '#000000',
+            })
+            .setOrigin(0.5);
+
+        this.alert = this.add.container(alertX, alertY, [alertBg, alertMark]).setDepth(20);
+        this.tweens.add({
+            targets: this.alert,
+            y: alertY - 14,
+            duration: 450,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+        });
+
+        // TEMPORÁRIO: afinar o cliente com I/J/K/L (cima/esquerda/baixo/direita)
+        this.tune = this.input.keyboard.addKeys('I,J,K,L');
+
+        this.keyE = this.input.keyboard.addKey('E');
+        this.prompt = this.add
+            .text(717, 1040, 'Prime E para atender o cliente', {
+                fontFamily: 'monospace',
+                fontSize: '28px',
+                color: '#00ff66',
+                backgroundColor: '#000000',
+                padding: { x: 16, y: 8 },
+            })
+            .setOrigin(0.5)
+            .setDepth(100)
+            .setVisible(false);
     }
 
     update() {
         this.player.move();
+
+        const dist = Phaser.Math.Distance.Between(
+            this.player.x, this.player.y,
+            this.client.x, this.client.y - CLIENT_HEIGHT / 2
+        );
+        const near = dist < INTERACT_DIST;
+        this.prompt.setVisible(near);
+
+        if (near && Phaser.Input.Keyboard.JustDown(this.keyE)) {
+            this.scene.start('ServerRoom');
+        }
+
+        // TEMPORÁRIO
+        const t = this.tune;
+        const K = Phaser.Input.Keyboard.JustDown;
+        if (K(t.J)) this.client.x -= 2;
+        if (K(t.L)) this.client.x += 2;
+        if (K(t.I)) this.client.y -= 2;
+        if (K(t.K)) this.client.y += 2;
+        if (K(t.J) || K(t.L) || K(t.I) || K(t.K)) {
+            console.log('cliente x:', this.client.x, ' y:', this.client.y);
+        }
     }
 }
