@@ -1,9 +1,8 @@
-import Incident from './Incident.js';
 import { MANUAL } from './manual.js';
 import Player from './Player.js';
+import gm from './GameManager.js';
 
 const SPAWN = { x: 717, y: 1000 }; // corredor, por baixo da porta da sala
-const START_LIVES = 3;
 const INCIDENT_TIME = 45000;
 // Retângulos de interação em coordenadas do cenário; ficam junto à frente dos objetos.
 const ZONES = [
@@ -35,6 +34,11 @@ export default class ServerRoomScene extends Phaser.Scene {
     }
 
     create() {
+        if (!gm.current) {
+            this.scene.start('Reception');
+            return;
+        }
+
         this.add.image(0, 0, 'server_room').setOrigin(0);
 
         this.player = new Player(this, SPAWN.x, SPAWN.y, 'up');
@@ -100,10 +104,10 @@ export default class ServerRoomScene extends Phaser.Scene {
 
         this.terminalOpen = false;
         this.manualOpen = false;
-        this.lives = START_LIVES;
-        this.score = 0;
         this.gameOver = false;
-        this.startIncident();
+        this.incidentResolved = false;
+        this.incident = gm.current.incident;
+        this.timeLeft = INCIDENT_TIME;
 
         this.hud = this.add
             .text(30, 20, '', {
@@ -117,7 +121,7 @@ export default class ServerRoomScene extends Phaser.Scene {
     }
 
     update(time, delta) {
-        if (this.gameOver) return;
+        if (this.gameOver || this.incidentResolved) return;
 
         this.timeLeft -= delta;
         if (this.timeLeft <= 0) {
@@ -181,15 +185,22 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.player.anims.stop();
         this.prompt.setVisible(false);
 
+        // Converte caracteres reservados em texto visível no HTML.
+        const esc = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         // Constrói o conteúdo do manual a partir dos dados partilhados em manual.js.
-        const sections = MANUAL.map((section) => `
-            <h3 style="margin:14px 0 6px;color:#ffd23f;">${section.title}</h3>
-            ${section.entries.map((entry) => `
-                <div style="margin-bottom:8px;">
-                    ${entry.cmd ? `<code style="color:#00ff66;background:#0a0f0a;padding:2px 6px;">${entry.cmd}</code><br>` : ''}
-                    <span style="color:#d8d2c0;">${entry.desc}</span>
-                </div>`).join('')}
-        `).join('');
+        const sections = MANUAL.map(
+            (section) => `
+                <h3 style="margin:14px 0 6px;color:#ffd23f;">${esc(section.title)}</h3>
+                ${section.entries
+                    .map(
+                        (entry) => `
+                    <div style="margin-bottom:8px;">
+                        ${entry.cmd ? `<code style="color:#00ff66;background:#0a0f0a;padding:2px 6px;">${esc(entry.cmd)}</code><br>` : ''}
+                        <span style="color:#d8d2c0;">${esc(entry.desc)}</span>
+                    </div>`
+                    )
+                    .join('')}`
+        ).join('');
 
         const html = `
             <div style="width:760px;max-height:600px;overflow-y:auto;background:#2b2418;
@@ -274,33 +285,27 @@ export default class ServerRoomScene extends Phaser.Scene {
 
         if (result.status === 'success') {
             this.termInput.disabled = true;
-            this.resolveIncident();
-            this.time.delayedCall(1200, () => this.closeTerminal());
+            this.incidentResolved = true;
+            gm.solve();
+            this.time.delayedCall(1200, () => this.scene.start('Reception'));
         }
-    }
-
-    startIncident() {
-        this.incident = new Incident();
-        this.timeLeft = INCIDENT_TIME;
-    }
-
-    resolveIncident() {
-        const bonus = Math.round(this.timeLeft / 1000) * 10;
-        this.score += 100 + bonus;
-        this.startIncident();
     }
 
     failIncident() {
-        this.lives--;
+        gm.lives--;
+        this.incidentResolved = true;
         this.closeTerminal();
         this.closeManual();
 
-        if (this.lives <= 0) {
+        if (gm.lives <= 0) {
             this.endGame();
             return;
         }
+        gm.client = null;
+        gm.current = null;
+        gm.clientDelayPending = true;
         this.showToast('Tempo esgotado! O cliente abandonou. -1 vida');
-        this.startIncident();
+        this.time.delayedCall(2000, () => this.scene.start('Reception'));
     }
 
     endGame() {
@@ -308,8 +313,11 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.player.setVelocity(0);
         this.player.anims.stop();
         this.prompt.setVisible(false);
-        this.showToast(`GAME OVER — Pontuação: ${this.score}`, 3000);
-        this.time.delayedCall(3000, () => this.scene.restart());
+        this.showToast(`GAME OVER — Pontuação: ${gm.score}`, 3000);
+        this.time.delayedCall(3000, () => {
+            gm.reset();
+            this.scene.start('Reception');
+        });
     }
 
     showToast(text, ms = 2000) {
@@ -319,7 +327,7 @@ export default class ServerRoomScene extends Phaser.Scene {
 
     updateHud() {
         const secs = Math.ceil(this.timeLeft / 1000);
-        this.hud.setText(`Vidas: ${this.lives}   Pontos: ${this.score}   Tempo: ${secs}s`);
+        this.hud.setText(`Vidas: ${gm.lives}   Pontos: ${gm.score}   Tempo: ${secs}s`);
         this.hud.setColor(secs <= 10 ? '#ff5555' : '#ffffff');
     }
 

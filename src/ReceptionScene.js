@@ -1,4 +1,5 @@
 import Player from './Player.js';
+import gm from './GameManager.js';
 
 const W = 1435;
 const H = 1096;
@@ -6,8 +7,6 @@ const SPAWN = { x: 718, y: 868 }; // dentro da sala, mesmo em cima da porta de v
 const INTERACT_DIST = 170;
 const CLIENT_SCALE = 0.5;
 const CLIENT_HEIGHT = 122;
-
-const CLIENT_FRAMES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
 // x, y = base da cadeira; side indica o lado da sala.
 const CHAIRS = [
@@ -61,14 +60,51 @@ export default class ReceptionScene extends Phaser.Scene {
         this.physics.add.collider(this.player, this.walls);
         this.player.setDepth(10);
 
+        this.scoreText = this.add
+            .text(30, 20, '', {
+                fontFamily: 'monospace',
+                fontSize: '30px',
+                color: '#ffffff',
+                backgroundColor: '#000000aa',
+                padding: { x: 14, y: 8 },
+            })
+            .setDepth(100);
+
+        this.client = null;
+        this.alert = null;
+        this.waiting = false;
+        if (gm.client) {
+            this.showClient();
+        } else if (gm.clientDelayPending) {
+            gm.clientDelayPending = false;
+            this.scheduleClient();
+        } else {
+            gm.newClient();
+            this.showClient();
+        }
+
+        this.keyE = this.input.keyboard.addKey('E');
+        this.prompt = this.add
+            .text(717, 1040, 'Prime E para atender o cliente', {
+                fontFamily: 'monospace',
+                fontSize: '28px',
+                color: '#00ff66',
+                backgroundColor: '#000000',
+                padding: { x: 16, y: 8 },
+            })
+            .setOrigin(0.5)
+            .setDepth(100)
+            .setVisible(false);
+    }
+
+    showClient() {
         const chair = CHAIRS[0];
         this.client = this.add
-            .sprite(chair.x, chair.y, 'clients', Phaser.Utils.Array.GetRandom(CLIENT_FRAMES))
+            .sprite(chair.x, chair.y, 'clients', gm.client.frame)
             .setOrigin(0.5, 1)
             .setScale(CLIENT_SCALE)
             .setFlipX(chair.side === 'right');
 
-        // Alerta por cima do cliente: círculo amarelo com "!" e salto contínuo
         const alertX = this.client.x;
         const alertY = this.client.y - CLIENT_HEIGHT - 35;
         const alertBg = this.add.circle(0, 0, 20, 0xffd23f).setStrokeStyle(6, 0x000000);
@@ -90,26 +126,36 @@ export default class ReceptionScene extends Phaser.Scene {
             repeat: -1,
             ease: 'Sine.easeInOut',
         });
+    }
 
-        // TEMPORÁRIO: afinar o cliente com I/J/K/L (cima/esquerda/baixo/direita)
-        this.tune = this.input.keyboard.addKeys('I,J,K,L');
-
-        this.keyE = this.input.keyboard.addKey('E');
-        this.prompt = this.add
-            .text(717, 1040, 'Prime E para atender o cliente', {
-                fontFamily: 'monospace',
-                fontSize: '28px',
-                color: '#00ff66',
-                backgroundColor: '#000000',
-                padding: { x: 16, y: 8 },
-            })
-            .setOrigin(0.5)
-            .setDepth(100)
-            .setVisible(false);
+    scheduleClient() {
+        this.waiting = true;
+        this.time.delayedCall(2000, () => {
+            gm.newClient();
+            this.showClient();
+            this.waiting = false;
+        });
     }
 
     update() {
         this.player.move();
+        this.scoreText.setText(`Vidas: ${gm.lives}   Pontos: ${gm.score}`);
+
+        if (!gm.client && !this.waiting) {
+            this.waiting = true;
+            if (this.client) {
+                this.client.destroy();
+                this.client = null;
+            }
+            if (this.alert) {
+                this.tweens.killTweensOf(this.alert);
+                this.alert.destroy();
+                this.alert = null;
+            }
+            this.scheduleClient();
+        }
+
+        if (!this.client) return;
 
         const dist = Phaser.Math.Distance.Between(
             this.player.x, this.player.y,
@@ -119,18 +165,8 @@ export default class ReceptionScene extends Phaser.Scene {
         this.prompt.setVisible(near);
 
         if (near && Phaser.Input.Keyboard.JustDown(this.keyE)) {
+            gm.current = gm.client;
             this.scene.start('ServerRoom');
-        }
-
-        // TEMPORÁRIO
-        const t = this.tune;
-        const K = Phaser.Input.Keyboard.JustDown;
-        if (K(t.J)) this.client.x -= 2;
-        if (K(t.L)) this.client.x += 2;
-        if (K(t.I)) this.client.y -= 2;
-        if (K(t.K)) this.client.y += 2;
-        if (K(t.J) || K(t.L) || K(t.I) || K(t.K)) {
-            console.log('cliente x:', this.client.x, ' y:', this.client.y);
         }
     }
 }
