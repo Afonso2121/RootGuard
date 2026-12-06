@@ -72,6 +72,7 @@ export default class ReceptionScene extends Phaser.Scene {
 
         this.sprites = new Map();
         gm.current = null;
+        this.ending = false;
 
         this.keyE = this.input.keyboard.addKey('E');
         this.prompt = this.add
@@ -193,11 +194,19 @@ export default class ReceptionScene extends Phaser.Scene {
     }
 
     update(time, delta) {
-        this.player.move();
+        if (this.ending) return;
+
         gm.tick(delta);
+        if (gm.gameOver) {
+            this.ending = true;
+            this.scene.start('GameOver');
+            return;
+        }
+
+        this.player.move();
         this.syncClients();
         this.scoreText.setText(
-            `Vidas: ${gm.lives}   Pontos: ${gm.score}   Fila: ${gm.queue.length}/${MAX_QUEUE}`
+            `Vidas: ${Math.max(gm.lives, 0)}   Pontos: ${gm.score}   Fila: ${gm.queue.length}/${MAX_QUEUE}`
         );
 
         const target = this.nearestClient();

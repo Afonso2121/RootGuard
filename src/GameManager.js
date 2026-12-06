@@ -20,6 +20,10 @@ class GameManager {
         this.message = '';
     }
 
+    get gameOver() {
+        return this.lives <= 0;
+    }
+
     spawnClient() {
         const used = this.queue.map((client) => client.chair);
         const free = Array.from({ length: MAX_QUEUE }, (_, index) => index)
