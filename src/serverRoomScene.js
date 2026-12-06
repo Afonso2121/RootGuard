@@ -107,7 +107,6 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.manualOpen = false;
         this.incident = gm.current.incident;
         this.leaving = false;
-        gm.startTimer();
 
         this.hudText = this.add
             .text(30, 20, '', {
@@ -123,7 +122,8 @@ export default class ServerRoomScene extends Phaser.Scene {
     update(time, delta) {
         if (this.leaving) return;
 
-        if (gm.tick(delta)) {
+        const left = gm.tick(delta);
+        if (left.includes(gm.current)) {
             this.expel();
             return;
         }
@@ -239,13 +239,12 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.closeTerminal();
         this.closeManual();
 
-        gm.giveUp();
+        gm.current = null;
         if (gm.lives <= 0) {
             const score = gm.score;
             gm.reset();
             gm.message = `GAME OVER — Pontuação: ${score}`;
         } else {
-            gm.clientDelayPending = true;
             gm.message = 'Tempo esgotado! O cliente abandonou e foste expulso da sala. -1 vida';
         }
         this.scene.start('Reception');

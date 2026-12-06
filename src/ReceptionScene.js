@@ -1,12 +1,12 @@
 import Player from './Player.js';
-import gm from './GameManager.js';
+import gm, { MAX_QUEUE, PATIENCE } from './GameManager.js';
 
 const W = 1435;
 const H = 1096;
 const SPAWN = { x: 718, y: 868 }; // dentro da sala, mesmo em cima da porta de vidro
 const INTERACT_DIST = 170;
 const CLIENT_SCALE = 0.5;
-const CLIENT_HEIGHT = 122;
+const CLIENT_H = 245 * CLIENT_SCALE;
 
 // x, y = base da cadeira; side indica o lado da sala.
 const CHAIRS = [
@@ -70,18 +70,8 @@ export default class ReceptionScene extends Phaser.Scene {
             })
             .setDepth(100);
 
-        this.client = null;
-        this.alert = null;
-        this.waiting = false;
-        if (gm.client) {
-            this.showClient();
-        } else if (gm.clientDelayPending) {
-            gm.clientDelayPending = false;
-            this.scheduleClient();
-        } else {
-            gm.newClient();
-            this.showClient();
-        }
+        this.sprites = new Map();
+        gm.current = null;
 
         this.keyE = this.input.keyboard.addKey('E');
         this.prompt = this.add
@@ -122,16 +112,37 @@ export default class ReceptionScene extends Phaser.Scene {
         this.msgTimer = this.time.delayedCall(ms, () => this.msg.setVisible(false));
     }
 
-    showClient() {
-        const chair = CHAIRS[0];
-        this.client = this.add
-            .sprite(chair.x, chair.y, 'clients', gm.client.frame)
+    syncClients() {
+        for (const [id, sprite] of this.sprites) {
+            if (!gm.queue.some((client) => client.id === id)) {
+                this.tweens.killTweensOf(sprite.alert);
+                Object.values(sprite).forEach((object) => object.destroy());
+                this.sprites.delete(id);
+            }
+        }
+
+        for (const client of gm.queue) {
+            let sprite = this.sprites.get(client.id);
+            if (!sprite) {
+                sprite = this.createClient(client);
+                this.sprites.set(client.id, sprite);
+            }
+            const fraction = Phaser.Math.Clamp(gm.timeLeft(client) / PATIENCE, 0, 1);
+            sprite.bar.scaleX = fraction;
+            sprite.bar.setFillStyle(fraction < 0.25 ? 0xff5555 : 0x00ff66);
+        }
+    }
+
+    createClient(clientData) {
+        const chair = CHAIRS[clientData.chair];
+        const client = this.add
+            .sprite(chair.x, chair.y, 'clients', clientData.frame)
             .setOrigin(0.5, 1)
             .setScale(CLIENT_SCALE)
             .setFlipX(chair.side === 'right');
 
-        const alertX = this.client.x;
-        const alertY = this.client.y - CLIENT_HEIGHT - 35;
+        const alertX = chair.x + 30;
+        const alertY = chair.y - CLIENT_H - 35;
         const alertBg = this.add.circle(0, 0, 20, 0xffd23f).setStrokeStyle(6, 0x000000);
         const alertMark = this.add
             .text(0, 0, '!', {
@@ -142,55 +153,57 @@ export default class ReceptionScene extends Phaser.Scene {
             })
             .setOrigin(0.5);
 
-        this.alert = this.add.container(alertX, alertY, [alertBg, alertMark]).setDepth(20);
+        const alert = this.add.container(alertX, alertY, [alertBg, alertMark]).setDepth(20);
         this.tweens.add({
-            targets: this.alert,
+            targets: alert,
             y: alertY - 14,
             duration: 450,
             yoyo: true,
             repeat: -1,
             ease: 'Sine.easeInOut',
         });
+
+        const barY = chair.y - CLIENT_H - 90;
+        const barBg = this.add.rectangle(chair.x, barY, 90, 12, 0x000000).setDepth(20);
+        const bar = this.add.rectangle(chair.x - 45, barY, 90, 12, 0x00ff66)
+            .setOrigin(0, 0.5)
+            .setDepth(21);
+
+        return { client, alert, barBg, bar };
     }
 
-    scheduleClient() {
-        this.waiting = true;
-        this.time.delayedCall(2000, () => {
-            gm.newClient();
-            this.showClient();
-            this.waiting = false;
-        });
-    }
-
-    update() {
-        this.player.move();
-        this.scoreText.setText(`Vidas: ${gm.lives}   Pontos: ${gm.score}`);
-
-        if (!gm.client && !this.waiting) {
-            this.waiting = true;
-            if (this.client) {
-                this.client.destroy();
-                this.client = null;
+    nearestClient() {
+        let best = null;
+        let bestDistance = INTERACT_DIST;
+        for (const client of gm.queue) {
+            const sprite = this.sprites.get(client.id);
+            if (!sprite) continue;
+            const distance = Phaser.Math.Distance.Between(
+                this.player.x,
+                this.player.y,
+                sprite.client.x,
+                sprite.client.y - 60
+            );
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = client;
             }
-            if (this.alert) {
-                this.tweens.killTweensOf(this.alert);
-                this.alert.destroy();
-                this.alert = null;
-            }
-            this.scheduleClient();
         }
+        return best;
+    }
 
-        if (!this.client) return;
-
-        const dist = Phaser.Math.Distance.Between(
-            this.player.x, this.player.y,
-            this.client.x, this.client.y - CLIENT_HEIGHT / 2
+    update(time, delta) {
+        this.player.move();
+        gm.tick(delta);
+        this.syncClients();
+        this.scoreText.setText(
+            `Vidas: ${gm.lives}   Pontos: ${gm.score}   Fila: ${gm.queue.length}/${MAX_QUEUE}`
         );
-        const near = dist < INTERACT_DIST;
-        this.prompt.setVisible(near);
 
-        if (near && Phaser.Input.Keyboard.JustDown(this.keyE)) {
-            gm.current = gm.client;
+        const target = this.nearestClient();
+        this.prompt.setVisible(!!target);
+        if (target && Phaser.Input.Keyboard.JustDown(this.keyE)) {
+            gm.current = target;
             this.scene.start('ServerRoom');
         }
     }

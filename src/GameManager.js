@@ -1,6 +1,8 @@
 import Incident from './Incident.js';
 
-const INCIDENT_DURATION = 45000;
+export const PATIENCE = 60000;
+export const MAX_QUEUE = 6;
+export const SPAWN_EVERY = [6000, 12000];
 
 class GameManager {
     constructor() {
@@ -10,46 +12,60 @@ class GameManager {
     reset() {
         this.lives = 3;
         this.score = 0;
-        this.client = null;
+        this.clock = 0;
+        this.queue = [];
         this.current = null;
-        this.clientDelayPending = false;
+        this.nextId = 1;
+        this.nextSpawn = 2000;
         this.message = '';
-        this._timeLeft = 0;
     }
 
-    newClient() {
-        this.client = {
-            frame: Phaser.Utils.Array.GetRandom([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
+    spawnClient() {
+        const used = this.queue.map((client) => client.chair);
+        const free = Array.from({ length: MAX_QUEUE }, (_, index) => index)
+            .filter((index) => !used.includes(index));
+        if (free.length === 0) return;
+
+        this.queue.push({
+            id: this.nextId++,
+            chair: Phaser.Utils.Array.GetRandom(free),
+            frame: Phaser.Math.Between(0, 11),
             incident: new Incident(),
-        };
-        return this.client;
+            arrivedAt: this.clock,
+            deadline: this.clock + PATIENCE,
+        });
+    }
+
+    timeLeft(client = this.current) {
+        return client ? client.deadline - this.clock : 0;
+    }
+
+    tick(delta) {
+        this.clock += delta;
+
+        if (this.clock >= this.nextSpawn) {
+            this.spawnClient();
+            this.nextSpawn = this.clock + Phaser.Math.Between(...SPAWN_EVERY);
+        }
+
+        const left = this.queue.filter((client) => client.deadline <= this.clock);
+        if (left.length) {
+            this.queue = this.queue.filter((client) => !left.includes(client));
+            this.lives -= left.length;
+        }
+        return left;
     }
 
     solve() {
         this.score += 100;
-        this.client = null;
+        this.queue = this.queue.filter((client) => client !== this.current);
         this.current = null;
-        this.clientDelayPending = true;
     }
 
-    // Desistir: o cliente vai-se embora e perdes uma vida.
     giveUp() {
         this.lives--;
-        this.client = null;
+        this.queue = this.queue.filter((client) => client !== this.current);
         this.current = null;
-    }
-
-    startTimer() {
-        this._timeLeft = INCIDENT_DURATION;
-    }
-
-    tick(delta) {
-        this._timeLeft = Math.max(0, this._timeLeft - delta);
-        return this._timeLeft === 0;
-    }
-
-    timeLeft() {
-        return this._timeLeft;
     }
 }
 
