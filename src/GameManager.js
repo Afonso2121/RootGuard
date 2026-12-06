@@ -1,27 +1,36 @@
 import Incident from './Incident.js';
+import { LEVELS } from './levels.js';
 
-export const PATIENCE = 60000;
 export const MAX_QUEUE = 6;
-export const SPAWN_EVERY = [6000, 12000];
 
 class GameManager {
     constructor() {
         this.reset();
     }
 
+    get level() {
+        return LEVELS[this.levelIndex];
+    }
+
+    get gameOver() {
+        return this.lives <= 0;
+    }
+
     reset() {
-        this.lives = 3;
         this.score = 0;
+        this.startLevel(0);
+    }
+
+    startLevel(index) {
+        this.levelIndex = index;
+        this.lives = this.level.lives;
+        this.resolved = 0;
         this.clock = 0;
         this.queue = [];
         this.current = null;
         this.nextId = 1;
         this.nextSpawn = 2000;
         this.message = '';
-    }
-
-    get gameOver() {
-        return this.lives <= 0;
     }
 
     spawnClient() {
@@ -36,7 +45,8 @@ class GameManager {
             frame: Phaser.Math.Between(0, 11),
             incident: new Incident(),
             arrivedAt: this.clock,
-            deadline: this.clock + PATIENCE,
+            patience: this.level.patience,
+            deadline: this.clock + this.level.patience,
         });
     }
 
@@ -49,7 +59,7 @@ class GameManager {
 
         if (this.clock >= this.nextSpawn) {
             this.spawnClient();
-            this.nextSpawn = this.clock + Phaser.Math.Between(...SPAWN_EVERY);
+            this.nextSpawn = this.clock + Phaser.Math.Between(...this.level.spawnEvery);
         }
 
         const left = this.queue.filter((client) => client.deadline <= this.clock);
@@ -62,6 +72,7 @@ class GameManager {
 
     solve() {
         this.score += 100;
+        this.resolved++;
         this.queue = this.queue.filter((client) => client !== this.current);
         this.current = null;
     }

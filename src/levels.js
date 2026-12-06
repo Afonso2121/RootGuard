@@ -1,0 +1,20 @@
+export const LEVELS = [
+    {
+        id: 1,
+        name: 'Turno diurno',
+        lives: 3,
+        patience: 60000,
+        spawnEvery: [8000, 14000],
+        attackTypes: ['block_ip'],
+        goal: { resolved: 6 },
+    },
+    {
+        id: 2,
+        name: 'Turno de crise',
+        lives: 3,
+        patience: 40000,
+        spawnEvery: [5000, 9000],
+        attackTypes: ['block_ip', 'nas_ransomware'],
+        goal: { resolved: 12 },
+    },
+];

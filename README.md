@@ -98,3 +98,43 @@
 
 **Solução:** O livro abre um manual com exemplos de comandos `iptables`, instruções para limpar o terminal e dicas para identificar o IP que aparece repetidamente como `FALHOU`. O manual pode ser fechado com **E** ou **Esc**. O comando para bloquear uma porta é apenas informativo e ainda não é validado pelo jogo.
 
+## 05-06/12/2026
+
+### Estrutura das cenas e Receção
+
+**Problema:** O técnico podia aparecer dentro de uma zona bloqueada e conseguia andar dentro dela.
+
+**Solução:** O ponto de spawn na Sala de Servidores foi colocado no corredor, abaixo da porta, com o técnico virado para a sala. O motivo desta alteração ficou registado acima; o carregamento de recursos foi separado em `BootScene` e o movimento e as animações do técnico em `Player`.
+
+**Problema:** A Receção precisava de colisões e posições consistentes para o jogador e os clientes.
+
+**Solução:** Foi criada a cena `Reception`, com o fundo `main_room2`, colisões para paredes e mobília e posições definidas para as seis cadeiras. Os clientes usam a spritesheet `images/clients.png` (12 frames de 200×300 px), ancorada pela base e espelhada nas cadeiras do lado direito. A tentativa de usar um boneco sentado provisório foi retirada a pedido; posteriormente, os clientes passaram a usar a spritesheet.
+
+### Fila de clientes e atendimento
+
+**Problema:** O modelo de um único cliente não permitia ocupar as seis cadeiras nem representar chegadas e abandonos enquanto o jogador estava noutra cena.
+
+**Solução:** O `GameManager` passou a manter uma fila partilhada com até seis clientes. A configuração dos níveis está em `src/levels.js`: o nível 1 começa a receber clientes após 2 segundos e depois em intervalos de 8 a 14 segundos, com 60 segundos de paciência; o nível 2 define intervalos de 5 a 9 segundos e 40 segundos de paciência. A Receção mostra a fila, o alerta e uma barra de tempo por cliente. O jogador pode atender o cliente mais próximo com **E**.
+
+**Problema:** O estado do cliente, o relógio e a pontuação podiam divergir entre a Receção e a Sala de Servidores.
+
+**Solução:** O relógio e a fila são geridos centralmente. O tempo continua a avançar na Sala de Servidores, inclusive com o terminal ou o manual abertos. Resolver um incidente remove o cliente atual da fila e soma 100 pontos. A expiração é contabilizada pelo `GameManager`; a cena não deve descontar novamente uma vida ao expulsar o cliente, para evitar uma perda duplicada.
+
+**Solução:** A porta da Sala de Servidores também permite desistir. O primeiro **E** pede confirmação e o segundo **E**, sem sair da zona, abandona o cliente e desconta uma vida. Sair da zona cancela a confirmação.
+
+### Manual e fim de jogo
+
+**Problema:** Os caracteres `<` e `>` dos comandos do manual eram interpretados como HTML e partes como `<IP>` não apareciam.
+
+**Solução:** Os títulos, comandos e descrições vindos de `manual.js` são escapados antes de montar o HTML, mantendo os exemplos completos visíveis.
+
+**Problema:** A perda de vidas não tinha uma cena final dedicada.
+
+**Solução:** Quando as vidas chegam a zero, a Receção ou a Sala de Servidores abre `GameOverScene`, que mostra a pontuação. **Enter** reinicia o estado do jogo e regressa à Receção; o HUD da Receção limita a apresentação das vidas a zero.
+
+**Níveis:** O HUD mostra o nível atual e o número de incidentes resolvidos face ao objetivo configurado (8 no nível 1 e 12 no nível 2). A configuração também declara `nas_ransomware` para o nível 2, mas a criação e validação de incidentes ainda usa o tipo de firewall. A progressão automática entre níveis ainda não está implementada.
+
+**Estado dos níveis:** `reset()` inicia um jogo novo no nível 1 e zera a pontuação; `startLevel()` reinicia vidas, relógio e fila para o nível indicado, preservando a pontuação.
+
+**Validação:** A sintaxe JavaScript e `git diff --check` passaram. No browser, a fila foi observada a passar de `1/6` para `2/6`, sem erros de execução. Ainda falta validar de ponta a ponta a interação **E** até à Sala de Servidores e a sequência completa de Game Over e reinício.
+

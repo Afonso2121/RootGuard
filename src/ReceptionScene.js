@@ -1,5 +1,5 @@
 import Player from './Player.js';
-import gm, { MAX_QUEUE, PATIENCE } from './GameManager.js';
+import gm, { MAX_QUEUE } from './GameManager.js';
 
 const W = 1435;
 const H = 1096;
@@ -128,7 +128,7 @@ export default class ReceptionScene extends Phaser.Scene {
                 sprite = this.createClient(client);
                 this.sprites.set(client.id, sprite);
             }
-            const fraction = Phaser.Math.Clamp(gm.timeLeft(client) / PATIENCE, 0, 1);
+            const fraction = Phaser.Math.Clamp(gm.timeLeft(client) / client.patience, 0, 1);
             sprite.bar.scaleX = fraction;
             sprite.bar.setFillStyle(fraction < 0.25 ? 0xff5555 : 0x00ff66);
         }
@@ -206,7 +206,8 @@ export default class ReceptionScene extends Phaser.Scene {
         this.player.move();
         this.syncClients();
         this.scoreText.setText(
-            `Vidas: ${Math.max(gm.lives, 0)}   Pontos: ${gm.score}   Fila: ${gm.queue.length}/${MAX_QUEUE}`
+            `Nível ${gm.level.id}   Vidas: ${Math.max(gm.lives, 0)}   Pontos: ${gm.score}   ` +
+                `Resolvidos: ${gm.resolved}/${gm.level.goal.resolved}   Fila: ${gm.queue.length}/${MAX_QUEUE}`
         );
 
         const target = this.nearestClient();
