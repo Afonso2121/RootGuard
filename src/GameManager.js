@@ -1,3 +1,4 @@
+import Client from './Client.js';
 import Incident from './Incident.js';
 import { LEVELS } from './levels.js';
 
@@ -47,7 +48,7 @@ class GameManager {
         if (free.length === 0) return;
 
         const type = Phaser.Utils.Array.GetRandom(this.level.attackTypes);
-        this.queue.push({
+        this.queue.push(new Client({
             id: this.nextId++,
             chair: Phaser.Utils.Array.GetRandom(free),
             frame: Phaser.Math.Between(0, 11),
@@ -55,27 +56,22 @@ class GameManager {
             arrivedAt: this.clock,
             patience: this.level.patience,
             solveTime: this.level.solveTime,
-            attending: false,
-            deadline: this.clock + this.level.patience,
-        });
+        }));
         this.sfx?.('alert');
     }
 
     startAttending(client) {
         this.current = client;
-        if (!client.attending) {
-            client.attending = true;
-            client.deadline = this.clock + client.solveTime;
-        }
+        client.startAttending(this.clock);
     }
 
     penalty(ms) {
         this.sfx?.('fail');
-        if (this.current) this.current.deadline -= ms;
+        if (this.current) this.current.penalize(ms);
     }
 
     timeLeft(client = this.current) {
-        return client ? client.deadline - this.clock : 0;
+        return client ? client.timeLeft(this.clock) : 0;
     }
 
     tick(delta) {
@@ -88,7 +84,7 @@ class GameManager {
                 this.clock + Phaser.Math.Between(...this.level.spawnEvery) * speedUp;
         }
 
-        const left = this.queue.filter((client) => client.deadline <= this.clock);
+        const left = this.queue.filter((client) => client.isExpired(this.clock));
         if (left.length) {
             this.queue = this.queue.filter((client) => !left.includes(client));
             this.lives -= left.length;
