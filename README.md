@@ -114,7 +114,7 @@
 
 **Problema:** O modelo de um único cliente não permitia ocupar as seis cadeiras nem representar chegadas e abandonos enquanto o jogador estava noutra cena.
 
-**Solução:** O `GameManager` passou a manter uma fila partilhada com até seis clientes. A configuração dos níveis está em `src/levels.js`: o nível 1 começa a receber clientes após 2 segundos e depois em intervalos de 8 a 14 segundos, com 60 segundos de paciência; o nível 2 define intervalos de 5 a 9 segundos e 40 segundos de paciência. A Receção mostra a fila, o alerta e uma barra de tempo por cliente. O jogador pode atender o cliente mais próximo com **E**.
+**Solução:** O `GameManager` passou a manter uma fila partilhada com até seis clientes. A configuração dos níveis está em `src/levels.js`: o nível 1 começa a receber clientes após 2 segundos e depois em intervalos de 8 a 14 segundos, com 60 segundos para ser atendido e mais 60 segundos para resolver o incidente; o nível 2 define intervalos de 5 a 9 segundos, 40 segundos de espera e 45 segundos para resolver. A Receção mostra a fila, o alerta e uma barra de tempo por cliente. O jogador pode atender o cliente mais próximo com **E**.
 
 **Problema:** O estado do cliente, o relógio e a pontuação podiam divergir entre a Receção e a Sala de Servidores.
 
@@ -132,9 +132,19 @@
 
 **Solução:** Quando as vidas chegam a zero, a Receção ou a Sala de Servidores abre `GameOverScene`, que mostra a pontuação. **Enter** reinicia o estado do jogo e regressa à Receção; o HUD da Receção limita a apresentação das vidas a zero.
 
-**Níveis:** O HUD mostra o nível atual e o número de incidentes resolvidos face ao objetivo configurado (8 no nível 1 e 12 no nível 2). A configuração também declara `nas_ransomware` para o nível 2, mas a criação e validação de incidentes ainda usa o tipo de firewall. A progressão automática entre níveis ainda não está implementada.
+**Níveis:** O HUD mostra o nível atual e os incidentes resolvidos face ao objetivo configurado em `levels.js` (6 no nível 1 e 12 no nível 2). Ao atingir o objetivo, abre-se `LevelCompleteScene`; **Enter** inicia o próximo nível mantendo a pontuação. Depois do último nível, **Enter** começa um jogo novo e repõe a pontuação. A configuração declara `nas_ransomware` para o nível 2, mas a criação e validação de incidentes ainda usa o tipo de firewall.
 
 **Estado dos níveis:** `reset()` inicia um jogo novo no nível 1 e zera a pontuação; `startLevel()` reinicia vidas, relógio e fila para o nível indicado, preservando a pontuação.
 
 **Validação:** A sintaxe JavaScript e `git diff --check` passaram. No browser, a fila foi observada a passar de `1/6` para `2/6`, sem erros de execução. Ainda falta validar de ponta a ponta a interação **E** até à Sala de Servidores e a sequência completa de Game Over e reinício.
+
+## 07/12/2026
+
+### Estado do teclado ao reutilizar a Sala de Servidores
+
+**Problema:** Depois de resolver um incidente e atender outro, a cena podia ser reutilizada com o teclado ainda desativado pelo terminal ou com flags (`terminalOpen`, `manualOpen` ou `leaving`) herdadas da visita anterior. Isso podia impedir o movimento e as interações na nova visita.
+
+**Solução:** No início de `ServerRoomScene.create()`, o estado anterior é registado na consola para diagnóstico e o teclado, as teclas e as flags da cena são repostos antes de qualquer saída antecipada. Ao resolver um incidente, o terminal é fechado — reativando o teclado — antes de mudar para a Receção.
+
+**Validação:** A sintaxe de `serverRoomScene.js` e `git diff --check` passaram. O ciclo completo de resolver um incidente e iniciar outro ainda precisa de confirmação no browser.
 

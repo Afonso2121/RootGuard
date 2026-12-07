@@ -4,7 +4,8 @@ import gm, { MAX_QUEUE } from './GameManager.js';
 const W = 1435;
 const H = 1096;
 const SPAWN = { x: 718, y: 868 }; // dentro da sala, mesmo em cima da porta de vidro
-const INTERACT_DIST = 170;
+// Caixa de interação à frente do técnico (em px do jogo)
+const REACH = { length: 140, width: 110 };
 const CLIENT_SCALE = 0.5;
 const CLIENT_H = 245 * CLIENT_SCALE;
 
@@ -47,6 +48,7 @@ export default class ReceptionScene extends Phaser.Scene {
     }
 
     create() {
+        this.ending = false;
         this.add.image(0, 0, 'main_room2').setOrigin(0).setDisplaySize(W, H);
 
         this.walls = this.physics.add.staticGroup();
@@ -59,6 +61,7 @@ export default class ReceptionScene extends Phaser.Scene {
         this.player = new Player(this, SPAWN.x, SPAWN.y, 'up');
         this.physics.add.collider(this.player, this.walls);
         this.player.setDepth(10);
+        this.reachGfx = this.add.graphics().setDepth(50);
 
         this.scoreText = this.add
             .text(30, 20, '', {
@@ -72,7 +75,6 @@ export default class ReceptionScene extends Phaser.Scene {
 
         this.sprites = new Map();
         gm.current = null;
-        this.ending = false;
 
         this.keyE = this.input.keyboard.addKey('E');
         this.prompt = this.add
@@ -173,18 +175,33 @@ export default class ReceptionScene extends Phaser.Scene {
         return { client, alert, barBg, bar };
     }
 
+    getReachBox() {
+        const body = this.player.body;
+        const { length, width } = REACH;
+        switch (this.player.facing) {
+            case 'left':
+                return new Phaser.Geom.Rectangle(body.left - length, body.center.y - width / 2, length, width);
+            case 'right':
+                return new Phaser.Geom.Rectangle(body.right, body.center.y - width / 2, length, width);
+            case 'up':
+                return new Phaser.Geom.Rectangle(body.center.x - width / 2, body.top - length, width, length);
+            default:
+                return new Phaser.Geom.Rectangle(body.center.x - width / 2, body.bottom, width, length);
+        }
+    }
+
     nearestClient() {
+        const box = this.getReachBox();
+        const p = this.player.body.center;
         let best = null;
-        let bestDistance = INTERACT_DIST;
+        let bestDistance = Infinity;
+
         for (const client of gm.queue) {
             const sprite = this.sprites.get(client.id);
             if (!sprite) continue;
-            const distance = Phaser.Math.Distance.Between(
-                this.player.x,
-                this.player.y,
-                sprite.client.x,
-                sprite.client.y - 60
-            );
+            if (!Phaser.Geom.Intersects.RectangleToRectangle(box, sprite.client.getBounds())) continue;
+
+            const distance = Phaser.Math.Distance.Between(p.x, p.y, sprite.client.x, sprite.client.y - 60);
             if (distance < bestDistance) {
                 bestDistance = distance;
                 best = client;
@@ -202,18 +219,24 @@ export default class ReceptionScene extends Phaser.Scene {
             this.scene.start('GameOver');
             return;
         }
+        if (gm.levelComplete) {
+            this.ending = true;
+            this.scene.start('LevelComplete');
+            return;
+        }
 
         this.player.move();
+        this.reachGfx.clear().lineStyle(2, 0x00ff66).strokeRectShape(this.getReachBox());
         this.syncClients();
         this.scoreText.setText(
             `Nível ${gm.level.id}   Vidas: ${Math.max(gm.lives, 0)}   Pontos: ${gm.score}   ` +
-                `Resolvidos: ${gm.resolved}/${gm.level.goal.resolved}   Fila: ${gm.queue.length}/${MAX_QUEUE}`
+            `Resolvidos: ${gm.resolved}/${gm.level.goal.resolved}   Fila: ${gm.queue.length}/${MAX_QUEUE}`
         );
 
         const target = this.nearestClient();
         this.prompt.setVisible(!!target);
         if (target && Phaser.Input.Keyboard.JustDown(this.keyE)) {
-            gm.current = target;
+            gm.startAttending(target);
             this.scene.start('ServerRoom');
         }
     }

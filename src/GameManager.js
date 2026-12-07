@@ -16,6 +16,10 @@ class GameManager {
         return this.lives <= 0;
     }
 
+    get levelComplete() {
+        return this.resolved >= this.level.goal.resolved;
+    }
+
     reset() {
         this.score = 0;
         this.startLevel(0);
@@ -46,8 +50,18 @@ class GameManager {
             incident: new Incident(),
             arrivedAt: this.clock,
             patience: this.level.patience,
+            solveTime: this.level.solveTime,
+            attending: false,
             deadline: this.clock + this.level.patience,
         });
+    }
+
+    startAttending(client) {
+        this.current = client;
+        if (!client.attending) {
+            client.attending = true;
+            client.deadline = this.clock + client.solveTime;
+        }
     }
 
     timeLeft(client = this.current) {
