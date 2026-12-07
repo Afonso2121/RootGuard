@@ -1,6 +1,11 @@
 export default class Incident {
     constructor(type = 'block_ip') {
         this.type = type;
+        if (type === 'nas_ransomware') {
+            this.setupNas();
+            return;
+        }
+
         this.ip = Incident.randomIp();
         this.logLines = this.buildLog();
     }
@@ -35,7 +40,49 @@ export default class Incident {
         return lines;
     }
 
+    setupNas() {
+        this.share = Phaser.Utils.Array.GetRandom([
+            '/dados/financeiro',
+            '/dados/clientes',
+            '/dados/projetos',
+        ]);
+        this.logLines = [
+            '[ALERTA] Sistema de monitorização',
+            '',
+            `A partilha ${this.share} na NAS está a ser cifrada (ransomware)!`,
+            'Aparecem ficheiros novos com a extensão .locked a cada segundo.',
+            '',
+            'Este incidente não se resolve com a firewall.',
+            'Dirige-te à unidade NAS e segue o procedimento do manual.',
+        ];
+        this.nasSteps = ['isolate', 'block', 'protect'];
+        this.nasProgress = 0;
+        this.nasOptions = Phaser.Utils.Array.Shuffle([
+            { id: 'isolate', label: 'Isolar a partilha da rede' },
+            { id: 'block', label: 'Bloquear as contas com acesso comprometido' },
+            { id: 'protect', label: 'Ativar proteção: cópias só de leitura' },
+            { id: 'reboot', label: 'Reiniciar a NAS' },
+            { id: 'pay', label: 'Pagar o resgate' },
+            { id: 'delete', label: 'Apagar os ficheiros cifrados' },
+        ]);
+    }
+
+    nasPick(id) {
+        if (id === this.nasSteps[this.nasProgress]) {
+            this.nasProgress++;
+            return { status: this.nasProgress >= this.nasSteps.length ? 'done' : 'ok' };
+        }
+        return { status: 'wrong' };
+    }
+
     check(raw) {
+        if (this.type !== 'block_ip') {
+            return {
+                status: 'invalid',
+                message: '✘ Este incidente é na NAS. Usa o equipamento, não a firewall.',
+            };
+        }
+
         const command = raw.trim().replace(/\s+/g, ' ');
         const safeIp = this.ip.replace(/\./g, '\\.');
         // Aceita apenas a regra de bloqueio dirigida ao IP deste incidente.

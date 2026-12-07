@@ -114,7 +114,7 @@
 
 **Problema:** O modelo de um único cliente não permitia ocupar as seis cadeiras nem representar chegadas e abandonos enquanto o jogador estava noutra cena.
 
-**Solução:** O `GameManager` passou a manter uma fila partilhada com até seis clientes. A configuração dos níveis está em `src/levels.js`: o nível 1 começa a receber clientes após 2 segundos e depois em intervalos de 8 a 14 segundos, com 60 segundos para ser atendido e mais 60 segundos para resolver o incidente; o nível 2 define intervalos de 5 a 9 segundos, 40 segundos de espera e 45 segundos para resolver. A Receção mostra a fila, o alerta e uma barra de tempo por cliente. O jogador pode atender o cliente mais próximo com **E**.
+**Solução:** O `GameManager` passou a manter uma fila partilhada com até seis clientes. A configuração dos níveis está em `src/levels.js`: o nível 1 começa a receber clientes após 2 segundos e depois em intervalos de 8 a 14 segundos, com 120 segundos para ser atendido e 60 segundos para resolver o incidente; o nível 2 define intervalos de 5 a 9 segundos, 40 segundos de espera e 45 segundos para resolver. A Receção mostra a fila, o alerta e uma barra de tempo por cliente. O jogador pode atender o cliente mais próximo com **E**.
 
 **Problema:** O estado do cliente, o relógio e a pontuação podiam divergir entre a Receção e a Sala de Servidores.
 
@@ -132,7 +132,7 @@
 
 **Solução:** Quando as vidas chegam a zero, a Receção ou a Sala de Servidores abre `GameOverScene`, que mostra a pontuação. **Enter** reinicia o estado do jogo e regressa à Receção; o HUD da Receção limita a apresentação das vidas a zero.
 
-**Níveis:** O HUD mostra o nível atual e os incidentes resolvidos face ao objetivo configurado em `levels.js` (6 no nível 1 e 12 no nível 2). Ao atingir o objetivo, abre-se `LevelCompleteScene`; **Enter** inicia o próximo nível mantendo a pontuação. Depois do último nível, **Enter** começa um jogo novo e repõe a pontuação. A configuração declara `nas_ransomware` para o nível 2, mas a criação e validação de incidentes ainda usa o tipo de firewall.
+**Níveis:** O HUD mostra o nível atual e os incidentes resolvidos face ao objetivo configurado em `levels.js` (6 no nível 1 e 12 no nível 2). Ao atingir o objetivo, abre-se `LevelCompleteScene`; **Enter** inicia o próximo nível mantendo a pontuação. Depois do último nível, **Enter** começa um jogo novo e repõe a pontuação. O nível 2 escolhe aleatoriamente entre incidentes de firewall e `nas_ransomware`.
 
 **Estado dos níveis:** `reset()` inicia um jogo novo no nível 1 e zera a pontuação; `startLevel()` reinicia vidas, relógio e fila para o nível indicado, preservando a pontuação.
 
@@ -147,4 +147,40 @@
 **Solução:** No início de `ServerRoomScene.create()`, o estado anterior é registado na consola para diagnóstico e o teclado, as teclas e as flags da cena são repostos antes de qualquer saída antecipada. Ao resolver um incidente, o terminal é fechado — reativando o teclado — antes de mudar para a Receção.
 
 **Validação:** A sintaxe de `serverRoomScene.js` e `git diff --check` passaram. O ciclo completo de resolver um incidente e iniciar outro ainda precisa de confirmação no browser.
+
+### Alcance e prazos de interação
+
+**Problema:** A interação circular por distância permitia atender clientes ao lado ou atrás do técnico e não correspondia à direção para onde ele estava virado.
+
+**Solução:** A Receção passou a usar uma caixa retangular de interação à frente do técnico, orientada pela direção atual. A distância é medida a partir do centro da caixa de colisão do jogador. A caixa atual tem 140 px de comprimento por 110 px de largura; um contorno verde temporário permite afinar a sua posição e pode ser removido após o ajuste.
+
+**Problema:** O prazo de espera do cliente continuava a contar durante o atendimento, deixando pouco ou nenhum tempo para resolver o incidente.
+
+**Solução:** Cada cliente guarda separadamente `patience` e `solveTime`. Ao iniciar o atendimento, o prazo passa a contar o tempo de resolução configurado para o nível; a barra na Receção representa apenas a espera.
+
+### Conclusão e progressão de níveis
+
+**Problema:** Atingir o objetivo de incidentes resolvidos não terminava o nível nem oferecia uma forma de avançar.
+
+**Solução:** O `GameManager` deteta a conclusão pelo objetivo configurado e a nova `LevelCompleteScene` apresenta o resultado. **Enter** avança para o próximo nível mantendo a pontuação; depois do último nível, inicia um jogo novo.
+
+**Problema:** O estado `ending` da Receção podia persistir quando a cena era reutilizada.
+
+**Solução:** A flag é reposta no início de cada `create()`. A verificação de Game Over ocorre antes da conclusão de nível para impedir que um jogador sem vidas avance mesmo que complete o objetivo no mesmo frame.
+
+**Validação:** As alterações de hoje passaram na verificação de sintaxe JavaScript e em `git diff --check`. A validação visual completa do alcance e dos fluxos de conclusão ainda está pendente.
+
+### Incidentes de ransomware na NAS
+
+**Problema:** A configuração do nível 2 incluía `nas_ransomware`, mas os clientes ainda recebiam sempre incidentes de firewall e o terminal tentava validar qualquer comando como regra de firewall.
+
+**Solução:** O `GameManager` escolhe um tipo da lista do nível ao criar cada cliente. `Incident` agora gera mensagens e uma partilha aleatória para ransomware na NAS, define a ordem correta das três etapas de resposta e embaralha as opções. Comandos enviados ao validador de firewall durante um incidente NAS são rejeitados com uma indicação para usar a NAS. O alerta do cliente NAS usa laranja, distinguindo-o visualmente do alerta de firewall.
+
+**Solução:** Ao interagir com a unidade NAS durante um incidente de ransomware, abre-se um painel com seis opções selecionáveis pelas teclas **1–6**. As três ações corretas têm de ser feitas pela ordem indicada no manual; opções erradas mostram feedback específico ou uma indicação para consultar o manual e retiram 5 segundos ao prazo do cliente. Concluir a sequência resolve o incidente. Fora de um ataque NAS, a unidade informa que está a funcionar normalmente. O painel pode ser fechado com **E** ou **Esc** e é encerrado também ao expirar o prazo ou ocorrer Game Over.
+
+**Problema:** O resultado de uma escolha podia não ser evidente, dificultando perceber se a tecla chegou ao painel e se a ação foi aceite.
+
+**Solução:** Cada escolha escreve temporariamente na consola do browser o identificador da opção e o resultado (`ok`, `wrong` ou `done`). Quando a ação está errada, a mensagem de feedback aparece maior e a vermelho, e o contorno do painel pisca a vermelho durante 300 ms. A penalização de 5 segundos mantém-se.
+
+**Validação:** As alterações do painel NAS passaram na verificação de sintaxe JavaScript e em `git diff --check`. A validação completa das escolhas no browser ainda está pendente.
 

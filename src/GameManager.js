@@ -43,11 +43,12 @@ class GameManager {
             .filter((index) => !used.includes(index));
         if (free.length === 0) return;
 
+        const type = Phaser.Utils.Array.GetRandom(this.level.attackTypes);
         this.queue.push({
             id: this.nextId++,
             chair: Phaser.Utils.Array.GetRandom(free),
             frame: Phaser.Math.Between(0, 11),
-            incident: new Incident(),
+            incident: new Incident(type),
             arrivedAt: this.clock,
             patience: this.level.patience,
             solveTime: this.level.solveTime,
@@ -62,6 +63,10 @@ class GameManager {
             client.attending = true;
             client.deadline = this.clock + client.solveTime;
         }
+    }
+
+    penalty(ms) {
+        if (this.current) this.current.deadline -= ms;
     }
 
     timeLeft(client = this.current) {

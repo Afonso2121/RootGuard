@@ -146,7 +146,8 @@ export default class ReceptionScene extends Phaser.Scene {
 
         const alertX = chair.x + 30;
         const alertY = chair.y - CLIENT_H - 35;
-        const alertBg = this.add.circle(0, 0, 20, 0xffd23f).setStrokeStyle(6, 0x000000);
+        const alertColor = clientData.incident.type === 'nas_ransomware' ? 0xff7043 : 0xffd23f;
+        const alertBg = this.add.circle(0, 0, 20, alertColor).setStrokeStyle(6, 0x000000);
         const alertMark = this.add
             .text(0, 0, '!', {
                 fontFamily: 'monospace',

@@ -32,4 +32,23 @@ export const MANUAL = [
             },
         ],
     },
+    {
+        title: 'NAS (ransomware)',
+        entries: [
+            {
+                cmd: '',
+                desc: 'Ordem correta: 1) Isolar a partilha da rede; 2) Bloquear as contas com acesso comprometido; 3) Ativar proteção (cópias só de leitura).',
+            },
+            {
+                cmd: '',
+                desc: 'Nunca reiniciar a NAS, pagar o resgate ou apagar os ficheiros cifrados.',
+            },
+        ],
+    },
 ];
+
+export const NAS_FEEDBACK = {
+    reboot: 'Reiniciar não pára o ransomware e perde provas.',
+    pay: 'Pagar não garante a recuperação e incentiva novos ataques.',
+    delete: 'Apagar destrói dados que ainda se podem recuperar.',
+};

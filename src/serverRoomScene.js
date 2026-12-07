@@ -1,4 +1,4 @@
-import { MANUAL } from './manual.js';
+import { MANUAL, NAS_FEEDBACK } from './manual.js';
 import Player from './Player.js';
 import gm from './GameManager.js';
 
@@ -49,7 +49,11 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.leaving = false;
         this.terminalOpen = false;
         this.manualOpen = false;
+        this.nasOpen = false;
         this.exitArmed = false;
+        this.nasKeys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'].map((key) =>
+            this.input.keyboard.addKey(key)
+        );
 
         if (!gm.current) {
             this.scene.start('Reception');
@@ -139,6 +143,7 @@ export default class ServerRoomScene extends Phaser.Scene {
             this.leaving = true;
             this.closeTerminal();
             this.closeManual();
+            this.closeNas();
             this.scene.start('GameOver');
             return;
         }
@@ -152,6 +157,20 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.hudText
             .setText(`Vidas: ${gm.lives}   Pontos: ${gm.score}   Tempo: ${secs}s`)
             .setColor(secs <= 10 ? '#ff5555' : '#ffffff');
+
+        if (this.nasOpen) {
+            if (
+                Phaser.Input.Keyboard.JustDown(this.keyE) ||
+                Phaser.Input.Keyboard.JustDown(this.keyEsc)
+            ) {
+                this.closeNas();
+                return;
+            }
+            this.nasKeys.forEach((key, index) => {
+                if (Phaser.Input.Keyboard.JustDown(key)) this.chooseNas(index);
+            });
+            return;
+        }
 
         // Mantém o técnico parado enquanto o manual está aberto, mas permite fechá-lo.
         if (this.manualOpen) {
@@ -197,14 +216,17 @@ export default class ServerRoomScene extends Phaser.Scene {
             this.openManual();
             return;
         }
+        if (id === 'nas') {
+            if (this.incident.type === 'nas_ransomware') {
+                this.openNas();
+                return;
+            }
+            this.toast.setText('A NAS está a funcionar normalmente.').setVisible(true);
+            this.time.delayedCall(1500, () => this.toast.setVisible(false));
+            return;
+        }
 
-        const messages = {
-            nas: 'NAS (por implementar)',
-        };
         console.log('Interação:', id);
-
-        this.toast.setText(messages[id]).setVisible(true);
-        this.time.delayedCall(1500, () => this.toast.setVisible(false));
     }
 
     tryGiveUp() {
@@ -254,10 +276,90 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.manualDom = this.add.dom(717, 548).createFromHTML(html).setDepth(200);
     }
 
+    openNas() {
+        if (this.nasOpen) return;
+        this.nasOpen = true;
+        this.player.setVelocity(0);
+        this.player.anims.stop();
+        this.prompt.setVisible(false);
+
+        const html = `
+            <div style="width:820px;background:#1a1010;border:4px solid #ff7043;border-radius:8px;
+                        padding:20px 28px;font-family:monospace;font-size:22px;color:#d8d2c0;">
+                <h2 style="margin:0 0 4px;color:#ff7043;">NAS — Ransomware em curso</h2>
+                <div style="color:#9a8f73;margin-bottom:10px;">Teclas 1 a 6 para escolher · E ou Esc para fechar</div>
+                <div id="nasbody"></div>
+            </div>`;
+
+        this.nasDom = this.add.dom(717, 548).createFromHTML(html).setDepth(200);
+        this.nasBody = this.nasDom.node.querySelector('#nasbody');
+        this.renderNas();
+    }
+
+    renderNas(message = '', bad = false) {
+        const incident = this.incident;
+        const done = incident.nasSteps.slice(0, incident.nasProgress);
+        const step = Math.min(incident.nasProgress + 1, incident.nasSteps.length);
+        const rows = incident.nasOptions
+            .map((option, index) => {
+                const isDone = done.includes(option.id);
+                return `<div style="margin:8px 0;${isDone ? 'color:#00ff66;' : ''}">
+                    <span style="color:#ffd23f;">[${index + 1}]</span> ${isDone ? '✔ ' : ''}${option.label}</div>`;
+            })
+            .join('');
+
+        const color = bad ? '#ff5555' : '#00ff66';
+        this.nasBody.innerHTML = `
+            <div style="color:#9a8f73;margin-bottom:8px;">Partilha ${incident.share} — passo ${step} de ${incident.nasSteps.length}</div>
+            ${rows}
+            <div style="margin-top:14px;min-height:64px;font-weight:bold;font-size:24px;color:${color};">${message}</div>`;
+    }
+
+    chooseNas(index) {
+        const incident = this.incident;
+        const option = incident.nasOptions[index];
+        if (incident.nasSteps.slice(0, incident.nasProgress).includes(option.id)) return;
+
+        const result = incident.nasPick(option.id);
+        console.log('NAS:', option.id, result.status);
+        if (result.status === 'wrong') {
+            gm.penalty(5000);
+            const hint = NAS_FEEDBACK[option.id] || 'Ação certa, mas na ordem errada. Consulta o manual.';
+            this.renderNas(`✘ ${hint} (-5 s)`, true);
+
+            const box = this.nasDom.node.firstElementChild;
+            box.style.borderColor = '#ff0000';
+            this.time.delayedCall(300, () => {
+                if (this.nasOpen) box.style.borderColor = '#ff7043';
+            });
+            return;
+        }
+
+        if (result.status === 'done') {
+            this.renderNas('✔ Ransomware contido! Partilha segura.');
+            this.leaving = true;
+            gm.solve();
+            this.time.delayedCall(1200, () => {
+                this.closeNas();
+                this.scene.start('Reception');
+            });
+            return;
+        }
+
+        this.renderNas('✔ Passo concluído.');
+    }
+
+    closeNas() {
+        if (!this.nasOpen) return;
+        this.nasDom.destroy();
+        this.nasOpen = false;
+    }
+
     expel() {
         this.leaving = true;
         this.closeTerminal();
         this.closeManual();
+        this.closeNas();
 
         gm.current = null;
         gm.message = 'Tempo esgotado! O cliente abandonou e foste expulso da sala. -1 vida';
