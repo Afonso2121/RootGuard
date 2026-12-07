@@ -407,6 +407,9 @@ export default class ServerRoomScene extends Phaser.Scene {
         input.addEventListener('keydown', (event) => {
             // Impede o Phaser de receber as teclas digitadas no campo de comando.
             event.stopPropagation();
+            if (event.key.length === 1 || event.key === 'Backspace') {
+                this.sound.play('key', { volume: 0.3 });
+            }
             if (event.key === 'Escape') this.closeTerminal();
             if (event.key === 'Enter') {
                 const command = input.value;
@@ -434,6 +437,8 @@ export default class ServerRoomScene extends Phaser.Scene {
         // A classe Incident valida o comando sem executar iptables no computador.
         const result = this.incident.check(raw);
         print(result.message);
+
+        if (result.status !== 'success') gm.sfx?.('fail');
 
         if (result.status === 'success') {
             this.leaving = true;

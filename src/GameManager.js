@@ -6,6 +6,7 @@ export const STREAK_FOR_LIFE = 3;
 
 class GameManager {
     constructor() {
+        this.sfx = null;
         this.reset();
     }
 
@@ -57,6 +58,7 @@ class GameManager {
             attending: false,
             deadline: this.clock + this.level.patience,
         });
+        this.sfx?.('alert');
     }
 
     startAttending(client) {
@@ -68,6 +70,7 @@ class GameManager {
     }
 
     penalty(ms) {
+        this.sfx?.('fail');
         if (this.current) this.current.deadline -= ms;
     }
 
@@ -90,11 +93,13 @@ class GameManager {
             this.queue = this.queue.filter((client) => !left.includes(client));
             this.lives -= left.length;
             this.streak = 0;
+            this.sfx?.('fail');
         }
         return left;
     }
 
     solve() {
+        this.sfx?.('success');
         this.score += 100;
         this.resolved++;
         this.streak++;
@@ -107,6 +112,7 @@ class GameManager {
     }
 
     giveUp() {
+        this.sfx?.('fail');
         this.lives--;
         this.streak = 0;
         this.queue = this.queue.filter((client) => client !== this.current);

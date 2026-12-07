@@ -36,7 +36,7 @@
 
 **Problema:** O técnico não tinha animações de caminhada nem mantinha uma pose correspondente à direção quando parava.
 
-**Solução:** Foram criadas animações para as quatro direções, e a direção é mantida na pose parada. Nas diagonais, a animação prioriza a direção vertical.
+**Solução:** Foram criadas animações de caminhada para as quatro direções principais, e a direção é mantida na pose parada. O técnico usa a spritesheet normal `Technician.png`. Durante o movimento diagonal, a animação e a pose priorizam a direção vertical.
 
 **Problema:** Alguns frames laterais da spritesheet eram inconsistentes e tornavam o movimento estranho.
 
@@ -196,4 +196,7 @@
 
 **Funcionalidade:** No Game Over, o ecrã apresenta pontuação, nível alcançado, tempo sobrevivido e total de incidentes resolvidos.
 
+### Menu inicial
+
+**Funcionalidade:** O jogo abre num menu sobre o fundo escurecido da Receção. Apresenta o objetivo, os controlos e dicas para terminal, manual e NAS; a indicação para começar pisca e **Enter** inicia uma nova partida, reiniciando o estado do `GameManager`.
 

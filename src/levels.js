@@ -7,7 +7,7 @@ export const LEVELS = [
         solveTime: 60000,
         spawnEvery: [8000, 14000],
         attackTypes: ['block_ip'],
-        goal: { resolved: 1 },
+        goal: { resolved: 1},
     },
     {
         id: 2,

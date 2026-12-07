@@ -1,4 +1,5 @@
 import BootScene from './BootScene.js';
+import MenuScene from './MenuScene.js';
 import ReceptionScene from './ReceptionScene.js';
 import ServerRoomScene from './serverRoomScene.js';
 import GameOverScene from './GameOverScene.js';
@@ -20,5 +21,5 @@ new Phaser.Game({
     },
     // Necessário para apresentar o terminal e o manual como elementos HTML.
     dom: { createContainer: true },
-    scene: [BootScene, ReceptionScene, ServerRoomScene, GameOverScene, LevelCompleteScene],
+    scene: [BootScene, MenuScene, ReceptionScene, ServerRoomScene, GameOverScene, LevelCompleteScene],
 });
