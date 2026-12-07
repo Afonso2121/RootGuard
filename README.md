@@ -184,3 +184,7 @@
 
 **Validação:** As alterações do painel NAS passaram na verificação de sintaxe JavaScript e em `git diff --check`. A validação completa das escolhas no browser ainda está pendente.
 
+### Série de incidentes resolvidos
+funcionalidade adicionada o jogador é recompensado com 1 vida após corrigir 3 incidentes seguidos.
+
+

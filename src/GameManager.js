@@ -2,6 +2,7 @@ import Incident from './Incident.js';
 import { LEVELS } from './levels.js';
 
 export const MAX_QUEUE = 6;
+export const STREAK_FOR_LIFE = 3;
 
 class GameManager {
     constructor() {
@@ -29,6 +30,7 @@ class GameManager {
         this.levelIndex = index;
         this.lives = this.level.lives;
         this.resolved = 0;
+        this.streak = 0;
         this.clock = 0;
         this.queue = [];
         this.current = null;
@@ -85,6 +87,7 @@ class GameManager {
         if (left.length) {
             this.queue = this.queue.filter((client) => !left.includes(client));
             this.lives -= left.length;
+            this.streak = 0;
         }
         return left;
     }
@@ -92,12 +95,18 @@ class GameManager {
     solve() {
         this.score += 100;
         this.resolved++;
+        this.streak++;
+        if (this.streak % STREAK_FOR_LIFE === 0 && this.lives < this.level.lives) {
+            this.lives++;
+            this.message = `${STREAK_FOR_LIFE} seguidos! +1 vida`;
+        }
         this.queue = this.queue.filter((client) => client !== this.current);
         this.current = null;
     }
 
     giveUp() {
         this.lives--;
+        this.streak = 0;
         this.queue = this.queue.filter((client) => client !== this.current);
         this.current = null;
     }

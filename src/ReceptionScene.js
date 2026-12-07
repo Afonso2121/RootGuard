@@ -1,5 +1,5 @@
 import Player from './Player.js';
-import gm, { MAX_QUEUE } from './GameManager.js';
+import gm, { MAX_QUEUE, STREAK_FOR_LIFE } from './GameManager.js';
 
 const W = 1435;
 const H = 1096;
@@ -230,7 +230,8 @@ export default class ReceptionScene extends Phaser.Scene {
         this.reachGfx.clear().lineStyle(2, 0x00ff66).strokeRectShape(this.getReachBox());
         this.syncClients();
         this.scoreText.setText(
-            `Nível ${gm.level.id}   Vidas: ${Math.max(gm.lives, 0)}   Pontos: ${gm.score}   ` +
+            `Nível ${gm.level.id}   Vidas: ${Math.max(gm.lives, 0)}   ` +
+            `Série: ${gm.streak % STREAK_FOR_LIFE}/${STREAK_FOR_LIFE}   Pontos: ${gm.score}   ` +
             `Resolvidos: ${gm.resolved}/${gm.level.goal.resolved}   Fila: ${gm.queue.length}/${MAX_QUEUE}`
         );
 
