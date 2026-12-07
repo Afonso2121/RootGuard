@@ -132,9 +132,11 @@
 
 **Solução:** Quando as vidas chegam a zero, a Receção ou a Sala de Servidores abre `GameOverScene`, que mostra a pontuação. **Enter** reinicia o estado do jogo e regressa à Receção; o HUD da Receção limita a apresentação das vidas a zero.
 
-**Níveis:** O HUD mostra o nível atual e os incidentes resolvidos face ao objetivo configurado em `levels.js` (6 no nível 1 e 12 no nível 2). Ao atingir o objetivo, abre-se `LevelCompleteScene`; **Enter** inicia o próximo nível mantendo a pontuação. Depois do último nível, **Enter** começa um jogo novo e repõe a pontuação. O nível 2 escolhe aleatoriamente entre incidentes de firewall e `nas_ransomware`.
+**Funcionalidades de nível:** O nível 1 termina após 4 incidentes resolvidos e abre `LevelCompleteScene`; **Enter** inicia o nível 2 mantendo a pontuação. O nível 2 é de sobrevivência, sem objetivo de conclusão, e escolhe aleatoriamente entre incidentes de firewall e `nas_ransomware`. Os intervalos entre chegadas diminuem gradualmente com o tempo de jogo, até atingirem 40% do intervalo configurado após quatro minutos. O HUD mostra o progresso de resolução quando há um objetivo e apenas a contagem quando não há.
 
 **Estado dos níveis:** `reset()` inicia um jogo novo no nível 1 e zera a pontuação; `startLevel()` reinicia vidas, relógio e fila para o nível indicado, preservando a pontuação.
+
+**Fim de jogo:** `GameOverScene` mostra a pontuação, o nível alcançado, o tempo sobrevivido e os incidentes resolvidos.
 
 **Validação:** A sintaxe JavaScript e `git diff --check` passaram. No browser, a fila foi observada a passar de `1/6` para `2/6`, sem erros de execução. Ainda falta validar de ponta a ponta a interação **E** até à Sala de Servidores e a sequência completa de Game Over e reinício.
 
@@ -185,6 +187,13 @@
 **Validação:** As alterações do painel NAS passaram na verificação de sintaxe JavaScript e em `git diff --check`. A validação completa das escolhas no browser ainda está pendente.
 
 ### Série de incidentes resolvidos
-funcionalidade adicionada o jogador é recompensado com 1 vida após corrigir 3 incidentes seguidos.
+
+**Funcionalidade:** O jogador é recompensado com 1 vida após resolver 3 incidentes seguidos, até ao máximo de vidas do nível. A série aparece no HUD e reinicia quando um cliente abandona ou o jogador desiste.
+
+### Modo de sobrevivência e estatísticas
+
+**Funcionalidade:** O nível 2 não tem objetivo de incidentes resolvidos; o desafio é sobreviver o máximo de tempo possível. As chegadas aceleram gradualmente até os intervalos chegarem a 40% do valor inicial após 4 minutos.
+
+**Funcionalidade:** No Game Over, o ecrã apresenta pontuação, nível alcançado, tempo sobrevivido e total de incidentes resolvidos.
 
 

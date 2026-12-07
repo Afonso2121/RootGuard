@@ -229,10 +229,11 @@ export default class ReceptionScene extends Phaser.Scene {
         this.player.move();
         this.reachGfx.clear().lineStyle(2, 0x00ff66).strokeRectShape(this.getReachBox());
         this.syncClients();
+        const goal = gm.level.goal ? `/${gm.level.goal.resolved}` : '';
         this.scoreText.setText(
             `Nível ${gm.level.id}   Vidas: ${Math.max(gm.lives, 0)}   ` +
             `Série: ${gm.streak % STREAK_FOR_LIFE}/${STREAK_FOR_LIFE}   Pontos: ${gm.score}   ` +
-            `Resolvidos: ${gm.resolved}/${gm.level.goal.resolved}   Fila: ${gm.queue.length}/${MAX_QUEUE}`
+            `Resolvidos: ${gm.resolved}${goal}   Fila: ${gm.queue.length}/${MAX_QUEUE}`
         );
 
         const target = this.nearestClient();

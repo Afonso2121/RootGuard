@@ -19,6 +19,16 @@ export default class GameOverScene extends Phaser.Scene {
         this.add
             .text(717, 550, `Pontuação: ${gm.score}`, { ...style, fontSize: '48px' })
             .setOrigin(0.5);
+        const mins = Math.floor(gm.clock / 60000);
+        const secs = String(Math.floor(gm.clock / 1000) % 60).padStart(2, '0');
+        this.add
+            .text(
+                717,
+                620,
+                `Nível ${gm.level.id}   Tempo: ${mins}:${secs}   Resolvidos: ${gm.resolved}`,
+                { ...style, fontSize: '30px', color: '#cccccc' }
+            )
+            .setOrigin(0.5);
         this.add
             .text(717, 700, 'Prime ENTER para jogar de novo', {
                 ...style,

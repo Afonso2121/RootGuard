@@ -18,7 +18,7 @@ class GameManager {
     }
 
     get levelComplete() {
-        return this.resolved >= this.level.goal.resolved;
+        return !!this.level.goal && this.resolved >= this.level.goal.resolved;
     }
 
     reset() {
@@ -80,7 +80,9 @@ class GameManager {
 
         if (this.clock >= this.nextSpawn) {
             this.spawnClient();
-            this.nextSpawn = this.clock + Phaser.Math.Between(...this.level.spawnEvery);
+            const speedUp = Math.max(0.4, 1 - this.clock / 240000);
+            this.nextSpawn =
+                this.clock + Phaser.Math.Between(...this.level.spawnEvery) * speedUp;
         }
 
         const left = this.queue.filter((client) => client.deadline <= this.clock);
