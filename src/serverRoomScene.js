@@ -28,6 +28,11 @@ const BLOCKS = [
     [170, 725, 100, 75],
     [1170, 715, 105, 85],
 ];
+// Atalhos do terminal: preenchem o comando e deixam o cursor no IP ou na porta.
+const SHORTCUTS = {
+    a: { before: 'iptables -A INPUT -s ', after: ' -j DROP' },
+    p: { before: 'iptables -A INPUT -p tcp --dport ', after: ' -j DROP' },
+};
 
 export default class ServerRoomScene extends Phaser.Scene {
     constructor() {
@@ -49,6 +54,7 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.input.keyboard.resetKeys();
         this.leaving = false;
         this.terminalOpen = false;
+        this.sideManualDom = null;
         this.manualOpen = false;
         this.nasOpen = false;
         this.exitArmed = false;
@@ -248,9 +254,12 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.player.anims.stop();
         this.prompt.setVisible(false);
 
-        // Converte caracteres reservados em texto visível no HTML.
+        const html = this.buildManualHtml(824, 600, 20, 'E ou Esc para fechar');
+        this.manualDom = this.add.dom(717, 548).createFromHTML(html).setDepth(200);
+    }
+
+    buildManualHtml(width, maxHeight, fontSize, hint) {
         const esc = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        // Constrói o conteúdo do manual a partir dos dados partilhados em manual.js.
         const sections = MANUAL.map(
             (section) => `
                 <h3 style="margin:14px 0 6px;color:#ffd23f;">${esc(section.title)}</h3>
@@ -265,16 +274,37 @@ export default class ServerRoomScene extends Phaser.Scene {
                     .join('')}`
         ).join('');
 
-        const html = `
-            <div style="width:760px;max-height:600px;overflow-y:auto;background:#2b2418;
-                        border:4px solid #c9a24a;border-radius:8px;padding:20px 28px;
-                        font-family:monospace;font-size:20px;">
+        return `
+            <div style="box-sizing:border-box;width:${width}px;max-height:${maxHeight}px;overflow-y:auto;
+                        background:#2b2418;border:4px solid #c9a24a;border-radius:8px;padding:20px 28px;
+                        font-family:monospace;font-size:${fontSize}px;">
                 <h2 style="margin:0;color:#ffd23f;">Manual de Segurança</h2>
-                <div style="color:#9a8f73;margin-bottom:4px;">E ou Esc para fechar</div>
+                <div style="color:#9a8f73;margin-bottom:4px;">${hint}</div>
                 ${sections}
             </div>`;
+    }
 
-        this.manualDom = this.add.dom(717, 548).createFromHTML(html).setDepth(200);
+    openSideManual() {
+        if (this.sideManualDom) return;
+        const html = this.buildManualHtml(560, 590, 18, 'Tab: fechar · ↑ ↓: percorrer');
+        this.sideManualDom = this.add.dom(1108, 548).createFromHTML(html).setDepth(200);
+    }
+
+    closeSideManual() {
+        if (!this.sideManualDom) return;
+        this.sideManualDom.destroy();
+        this.sideManualDom = null;
+    }
+
+    toggleSideManual() {
+        if (this.sideManualDom) this.closeSideManual();
+        else this.openSideManual();
+    }
+
+    scrollSideManual(dy) {
+        if (this.sideManualDom) {
+            this.sideManualDom.node.firstElementChild.scrollTop += dy;
+        }
     }
 
     openNas() {
@@ -385,10 +415,10 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.prompt.setVisible(false);
 
         const html = `
-            <div style="width:900px;background:#050805;border:3px solid #00ff66;border-radius:8px;
-                        font-family:monospace;font-size:20px;color:#00ff66;padding:16px;">
-                <div style="color:#888;margin-bottom:8px;">RootGuard Terminal — Esc para sair</div>
-                <div id="out" style="height:300px;overflow-y:auto;white-space:pre-wrap;"></div>
+            <div style="box-sizing:border-box;width:760px;background:#050805;border:3px solid #00ff66;border-radius:8px;
+                        font-family:monospace;font-size:18px;color:#00ff66;padding:16px;">
+                <div style="color:#888;margin-bottom:8px;">RootGuard Terminal — A: IP · P: porta · Tab: manual · Esc: sair</div>
+                <div id="out" style="height:460px;overflow-y:auto;white-space:pre-wrap;"></div>
                 <div style="display:flex;margin-top:8px;">
                     <span>root@server:~#&nbsp;</span>
                     <input id="cmd" type="text" autocomplete="off" spellcheck="false"
@@ -397,7 +427,7 @@ export default class ServerRoomScene extends Phaser.Scene {
                 </div>
             </div>`;
 
-        this.terminalDom = this.add.dom(717, 548).createFromHTML(html).setDepth(200);
+        this.terminalDom = this.add.dom(428, 548).createFromHTML(html).setDepth(200);
         const node = this.terminalDom.node;
         const out = node.querySelector('#out');
         const input = node.querySelector('#cmd');
@@ -409,6 +439,23 @@ export default class ServerRoomScene extends Phaser.Scene {
         input.addEventListener('keydown', (event) => {
             // Impede o Phaser de receber as teclas digitadas no campo de comando.
             event.stopPropagation();
+            const shortcut = SHORTCUTS[event.key.toLowerCase()];
+            if (input.value === '' && shortcut) {
+                event.preventDefault();
+                input.value = shortcut.before + shortcut.after;
+                input.setSelectionRange(shortcut.before.length, shortcut.before.length);
+                return;
+            }
+            if (event.key === 'Tab') {
+                event.preventDefault();
+                this.toggleSideManual();
+                return;
+            }
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                this.scrollSideManual(event.key === 'ArrowDown' ? 80 : -80);
+                return;
+            }
             if (event.key.length === 1 || event.key === 'Backspace') {
                 this.sound.play('key', { volume: 0.3 });
             }
@@ -420,6 +467,7 @@ export default class ServerRoomScene extends Phaser.Scene {
             }
         });
 
+        this.openSideManual();
         setTimeout(() => input.focus(), 50);
     }
 
@@ -458,6 +506,7 @@ export default class ServerRoomScene extends Phaser.Scene {
     closeTerminal() {
         if (!this.terminalOpen) return;
         this.terminalDom.destroy();
+        this.closeSideManual();
         this.terminalOpen = false;
         this.input.keyboard.enabled = true;
         this.input.keyboard.resetKeys();

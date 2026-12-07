@@ -96,7 +96,7 @@
 
 **Problema:** O jogador não tinha no jogo uma referência para consultar a sintaxe do comando de firewall nem dicas para identificar o IP atacante.
 
-**Solução:** O livro abre um manual com exemplos de comandos `iptables`, instruções para limpar o terminal e dicas para identificar o IP que aparece repetidamente como `FALHOU`. O manual pode ser fechado com **E** ou **Esc**. O comando para bloquear uma porta é apenas informativo e ainda não é validado pelo jogo.
+**Solução:** O livro abre um manual com exemplos de comandos `iptables`, instruções para limpar o terminal e dicas para identificar o IP que aparece repetidamente como `FALHOU`. O manual pode ser fechado com **E** ou **Esc**.
 
 ## 05-06/12/2026
 
@@ -214,7 +214,7 @@
 
 ### Refatoração do terminal
 
-**Solução estrutural:** A classe `Terminal`, em `src/Terminal.js`, recebe o incidente, fornece os registos iniciais, interpreta `clear` e valida os comandos através de `Incident`. Devolve o estado e o texto da resposta; `ServerRoomScene` mantém a apresentação DOM, os eventos de teclado e a transição quando o incidente é resolvido. Comandos válidos mas dirigidos ao IP ou à porta errados retiram 5 segundos ao prazo; outros erros tocam o som de falha.
+**Solução estrutural:** A classe `Terminal`, em `src/Terminal.js`, recebe o incidente, fornece os registos iniciais, interpreta `clear` e valida os comandos através de `Incident`. Devolve o estado e o texto da resposta; `ServerRoomScene` mantém a apresentação DOM, os eventos de teclado e a transição quando o incidente é resolvido. Com o campo vazio, **A** preenche o comando completo para bloquear um IP e deixa o cursor no endereço; **P** faz o mesmo para uma porta. Com **Tab** abre-se ou fecha-se um manual lateral, que pode ser percorrido com as setas **↑/↓**. Comandos válidos mas dirigidos ao IP ou à porta errados retiram 5 segundos ao prazo; outros erros tocam o som de falha. O manual lateral fecha-se automaticamente com o terminal.
 
 **Validação:** Os ficheiros JavaScript alterados passaram na verificação de sintaxe e em `git diff --check`. Foram também verificados os comportamentos básicos de tempo e atendimento de `Client` e as respostas de sucesso, erro e `clear` de `Terminal`.
 
