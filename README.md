@@ -150,6 +150,14 @@
 
 **Validação:** A sintaxe de `serverRoomScene.js` e `git diff --check` passaram. O ciclo completo de resolver um incidente e iniciar outro ainda precisa de confirmação no browser.
 
+### Mensagens ao reutilizar a Receção
+
+**Problema:** Ao voltar à Receção, a mensagem podia não aparecer porque `showMessage()` tentava reutilizar o objeto de texto de uma execução anterior da cena, já destruído.
+
+**Solução:** `ReceptionScene.create()` cria sempre um novo `messageText` antes de chamar `showMessage()` para apresentar uma mensagem pendente. `showMessage()` atualiza apenas o objeto criado nessa execução. `create()` também repõe `msgTimer` a `null`, para que cada execução da cena não fique com uma referência ao temporizador da execução anterior.
+
+**Validação:** A sintaxe de `ReceptionScene.js` e `git diff --check` passaram. Mostrar a mensagem ao voltar à Receção ainda precisa de confirmação no browser.
+
 ### Alcance e prazos de interação
 
 **Problema:** A interação circular por distância permitia atender clientes ao lado ou atrás do técnico e não correspondia à direção para onde ele estava virado.
