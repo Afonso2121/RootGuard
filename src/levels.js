@@ -16,7 +16,7 @@ export const LEVELS = [
         patience: 120000,
         solveTime: 45000,
         spawnEvery: [5000, 9000],
-        attackTypes: ['block_ip', 'nas_ransomware'],
+        attackTypes: ['block_ip', 'block_port', 'nas_ransomware'],
         goal: null,
     },
 ];

@@ -200,3 +200,21 @@
 
 **Funcionalidade:** O jogo abre num menu sobre o fundo escurecido da Receção. Apresenta o objetivo, os controlos e dicas para terminal, manual e NAS; a indicação para começar pisca e **Enter** inicia uma nova partida, reiniciando o estado do `GameManager`.
 
+### Incidentes de bloqueio de porta
+
+**Funcionalidade:** O Nível 2 também pode gerar incidentes `block_port`. Os registos mostram vários IPs a atacar a mesma porta — FTP, Telnet, SMB ou RDP — e o jogador deve bloquear essa porta com `iptables -A INPUT -p tcp --dport <PORTA> -j DROP` (também aceita `sudo` e `REJECT`). Uma porta errada é identificada separadamente e retira 5 segundos ao prazo; o manual explica como escolher a porta indicada nos registos.
+
+### Áudio
+
+**Funcionalidade:** Os efeitos `alert.wav`, `key.wav`, `success.wav` e `fail.wav` estão em `assets/audio/`. O jogo toca um alerta quando chega um cliente, um som de tecla ao escrever no terminal, um som de sucesso ao resolver um incidente e um som de falha quando há uma resposta errada, uma penalização na NAS, uma desistência ou um cliente perdido. O `GameManager` pede os efeitos através de uma função registada pela `BootScene`, sem depender diretamente de uma cena.
+
+### Refatoração do cliente
+
+**Solução estrutural:** Os dados e o ciclo de vida de cada cliente foram reunidos na classe `Client`, em `src/Client.js`. A classe encapsula o início do atendimento, o cálculo do tempo restante, a verificação de expiração e a penalização do prazo. O `GameManager` cria instâncias de `Client` e delega-lhe essas operações, mantendo o relógio do jogo como referência para os cálculos.
+
+### Refatoração do terminal
+
+**Solução estrutural:** A classe `Terminal`, em `src/Terminal.js`, recebe o incidente, fornece os registos iniciais, interpreta `clear` e valida os comandos através de `Incident`. Devolve o estado e o texto da resposta; `ServerRoomScene` mantém a apresentação DOM, os eventos de teclado e a transição quando o incidente é resolvido. Comandos válidos mas dirigidos ao IP ou à porta errados retiram 5 segundos ao prazo; outros erros tocam o som de falha.
+
+**Validação:** Os ficheiros JavaScript alterados passaram na verificação de sintaxe e em `git diff --check`. Foram também verificados os comportamentos básicos de tempo e atendimento de `Client` e as respostas de sucesso, erro e `clear` de `Terminal`.
+

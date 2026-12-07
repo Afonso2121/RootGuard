@@ -9,7 +9,7 @@ export const MANUAL = [
             },
             {
                 cmd: 'iptables -A INPUT -p tcp --dport <PORTA> -j DROP',
-                desc: 'Bloqueia uma porta. (Ainda não é validado: será usado em incidentes futuros.)',
+                desc: 'Bloqueia uma porta. Usa-a quando vários IPs atacam a mesma porta; substitui <PORTA> pelo número indicado nos registos.',
             },
         ],
     },

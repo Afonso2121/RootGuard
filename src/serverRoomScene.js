@@ -433,7 +433,11 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.termOut.textContent += `\n${response.text}`;
         this.termOut.scrollTop = this.termOut.scrollHeight;
 
-        if (response.status !== 'success') gm.sfx?.('fail');
+        if (response.status === 'wrong_ip' || response.status === 'wrong_port') {
+            gm.penalty(5000);
+        } else if (response.status !== 'success') {
+            gm.sfx?.('fail');
+        }
 
         if (response.status === 'success') {
             this.leaving = true;

@@ -5,6 +5,10 @@ export default class Incident {
             this.setupNas();
             return;
         }
+        if (type === 'block_port') {
+            this.setupPort();
+            return;
+        }
 
         this.ip = Incident.randomIp();
         this.logLines = this.buildLog();
@@ -38,6 +42,39 @@ export default class Incident {
         });
         lines.push('', 'Bloqueia o IP que gera os ataques.');
         return lines;
+    }
+
+    setupPort() {
+        const services = { 21: 'FTP', 23: 'Telnet', 445: 'SMB', 3389: 'RDP' };
+        this.port = Phaser.Utils.Array.GetRandom([21, 23, 445, 3389]);
+        const portLabel = `${this.port} (${services[this.port]})`;
+        const entries = [];
+
+        for (let i = 0; i < 8; i++) {
+            entries.push({ ip: Incident.randomIp(), port: portLabel, attacker: true });
+        }
+        for (let i = 0; i < 4; i++) {
+            entries.push({
+                ip: Incident.randomIp(),
+                port: Phaser.Utils.Array.GetRandom(['80', '443', '53']),
+                attacker: false,
+            });
+        }
+        Phaser.Utils.Array.Shuffle(entries);
+
+        this.logLines = [
+            '[ALERTA] Tráfego suspeito detetado. A mostrar últimos registos:',
+            '',
+        ];
+        entries.forEach((entry, index) => {
+            this.logLines.push(
+                `10:${String(10 + index).padStart(2, '0')}  ${entry.ip.padEnd(16)} -> porta ${String(entry.port).padEnd(12)} ${entry.attacker ? 'FALHOU' : 'OK'}`
+            );
+        });
+        this.logLines.push(
+            '',
+            'Vários IPs atacam a mesma porta. Bloqueia a porta, não os IPs.'
+        );
     }
 
     setupNas() {
@@ -76,7 +113,7 @@ export default class Incident {
     }
 
     check(raw) {
-        if (this.type !== 'block_ip') {
+        if (this.type === 'nas_ransomware') {
             return {
                 status: 'invalid',
                 message: '✘ Este incidente é na NAS. Usa o equipamento, não a firewall.',
@@ -84,6 +121,8 @@ export default class Incident {
         }
 
         const command = raw.trim().replace(/\s+/g, ' ');
+        if (this.type === 'block_port') return this.checkPort(command);
+
         const safeIp = this.ip.replace(/\./g, '\\.');
         // Aceita apenas a regra de bloqueio dirigida ao IP deste incidente.
         const valid = new RegExp(
@@ -103,6 +142,31 @@ export default class Incident {
             return {
                 status: 'wrong_ip',
                 message: '✘ Regra aplicada, mas o IP não é o atacante.',
+            };
+        }
+        return {
+            status: 'invalid',
+            message: '✘ Comando inválido ou incompleto. Consulta o manual.',
+        };
+    }
+
+    checkPort(command) {
+        const valid = new RegExp(
+            `^(sudo )?iptables -A INPUT -p tcp --dport ${this.port} -j (DROP|REJECT)$`
+        );
+        const anyPort =
+            /^(sudo )?iptables -A INPUT -p tcp --dport \d+ -j (DROP|REJECT)$/;
+
+        if (valid.test(command)) {
+            return {
+                status: 'success',
+                message: `✔ Regra aplicada: porta ${this.port} bloqueada. Incidente resolvido!`,
+            };
+        }
+        if (anyPort.test(command)) {
+            return {
+                status: 'wrong_port',
+                message: '✘ Regra aplicada, mas essa não é a porta atacada.',
             };
         }
         return {
