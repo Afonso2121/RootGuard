@@ -1,5 +1,6 @@
 import { MANUAL, NAS_FEEDBACK } from './manual.js';
 import Player from './Player.js';
+import Terminal from './Terminal.js';
 import gm from './GameManager.js';
 
 const SPAWN = { x: 717, y: 1000 }; // corredor, por baixo da porta da sala
@@ -402,7 +403,8 @@ export default class ServerRoomScene extends Phaser.Scene {
         const input = node.querySelector('#cmd');
         this.termOut = out;
         this.termInput = input;
-        out.textContent = this.incident.logLines.join('\n');
+        this.terminal = new Terminal(this.incident);
+        out.textContent = this.terminal.getInitialText();
 
         input.addEventListener('keydown', (event) => {
             // Impede o Phaser de receber as teclas digitadas no campo de comando.
@@ -414,33 +416,26 @@ export default class ServerRoomScene extends Phaser.Scene {
             if (event.key === 'Enter') {
                 const command = input.value;
                 input.value = '';
-                this.runCommand(command);
+                this.submitTerminalCommand(command);
             }
         });
 
         setTimeout(() => input.focus(), 50);
     }
 
-    runCommand(raw) {
-        const print = (text) => {
-            this.termOut.textContent += `\n${text}`;
-            this.termOut.scrollTop = this.termOut.scrollHeight;
-        };
-
-        print(`root@server:~# ${raw}`);
-
-        if (raw.trim() === 'clear') {
-            this.termOut.textContent = '';
+    submitTerminalCommand(raw) {
+        const response = this.terminal.execute(raw);
+        if (response.status === 'clear') {
+            this.termOut.textContent = response.text;
             return;
         }
 
-        // A classe Incident valida o comando sem executar iptables no computador.
-        const result = this.incident.check(raw);
-        print(result.message);
+        this.termOut.textContent += `\n${response.text}`;
+        this.termOut.scrollTop = this.termOut.scrollHeight;
 
-        if (result.status !== 'success') gm.sfx?.('fail');
+        if (response.status !== 'success') gm.sfx?.('fail');
 
-        if (result.status === 'success') {
+        if (response.status === 'success') {
             this.leaving = true;
             this.termInput.disabled = true;
             gm.solve();
