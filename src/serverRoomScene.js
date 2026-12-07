@@ -34,6 +34,23 @@ export default class ServerRoomScene extends Phaser.Scene {
     }
 
     create() {
+        console.log(
+            'teclado:',
+            this.input.keyboard.enabled,
+            '| terminal:',
+            this.terminalOpen,
+            '| manual:',
+            this.manualOpen,
+            '| leaving:',
+            this.leaving
+        );
+        this.input.keyboard.enabled = true;
+        this.input.keyboard.resetKeys();
+        this.leaving = false;
+        this.terminalOpen = false;
+        this.manualOpen = false;
+        this.exitArmed = false;
+
         if (!gm.current) {
             this.scene.start('Reception');
             return;
@@ -77,8 +94,6 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.keyE = this.input.keyboard.addKey('E');
         this.keyEsc = this.input.keyboard.addKey('ESC');
         this.activeZone = null;
-        this.exitArmed = false;
-
         this.prompt = this.add
             .text(717, 1040, '', {
                 fontFamily: 'monospace',
@@ -103,10 +118,7 @@ export default class ServerRoomScene extends Phaser.Scene {
             .setDepth(100)
             .setVisible(false);
 
-        this.terminalOpen = false;
-        this.manualOpen = false;
         this.incident = gm.current.incident;
-        this.leaving = false;
 
         this.hudText = this.add
             .text(30, 20, '', {
@@ -325,7 +337,10 @@ export default class ServerRoomScene extends Phaser.Scene {
             this.leaving = true;
             this.termInput.disabled = true;
             gm.solve();
-            this.time.delayedCall(1200, () => this.scene.start('Reception'));
+            this.time.delayedCall(1200, () => {
+                this.closeTerminal();
+                this.scene.start('Reception');
+            });
         }
     }
 
