@@ -61,6 +61,9 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.nasKeys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'].map((key) =>
             this.input.keyboard.addKey(key)
         );
+        this.keyTab = this.input.keyboard.addKey('TAB');
+        this.keyUp = this.input.keyboard.addKey('UP');
+        this.keyDown = this.input.keyboard.addKey('DOWN');
 
         if (!gm.current) {
             this.scene.start('Reception');
@@ -173,6 +176,9 @@ export default class ServerRoomScene extends Phaser.Scene {
                 this.closeNas();
                 return;
             }
+            if (Phaser.Input.Keyboard.JustDown(this.keyTab)) this.toggleSideManual('NAS');
+            if (Phaser.Input.Keyboard.JustDown(this.keyUp)) this.scrollSideManual(-80);
+            if (Phaser.Input.Keyboard.JustDown(this.keyDown)) this.scrollSideManual(80);
             this.nasKeys.forEach((key, index) => {
                 if (Phaser.Input.Keyboard.JustDown(key)) this.chooseNas(index);
             });
@@ -275,7 +281,7 @@ export default class ServerRoomScene extends Phaser.Scene {
         ).join('');
 
         return `
-            <div style="box-sizing:border-box;width:${width}px;max-height:${maxHeight}px;overflow-y:auto;
+            <div style="position:relative;box-sizing:border-box;width:${width}px;max-height:${maxHeight}px;overflow-y:auto;
                         background:#2b2418;border:4px solid #c9a24a;border-radius:8px;padding:20px 28px;
                         font-family:monospace;font-size:${fontSize}px;">
                 <h2 style="margin:0;color:#ffd23f;">Manual de Segurança</h2>
@@ -284,10 +290,11 @@ export default class ServerRoomScene extends Phaser.Scene {
             </div>`;
     }
 
-    openSideManual() {
+    openSideManual(focusTitle) {
         if (this.sideManualDom) return;
         const html = this.buildManualHtml(560, 590, 18, 'Tab: fechar · ↑ ↓: percorrer');
         this.sideManualDom = this.add.dom(1108, 548).createFromHTML(html).setDepth(200);
+        if (focusTitle) this.scrollSideManualTo(focusTitle);
     }
 
     closeSideManual() {
@@ -296,9 +303,18 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.sideManualDom = null;
     }
 
-    toggleSideManual() {
+    toggleSideManual(focusTitle) {
         if (this.sideManualDom) this.closeSideManual();
-        else this.openSideManual();
+        else this.openSideManual(focusTitle);
+    }
+
+    // Salta para a secção do manual cujo título contém o texto indicado.
+    scrollSideManualTo(text) {
+        const box = this.sideManualDom.node.firstElementChild;
+        const title = [...box.querySelectorAll('h3')].find((h) =>
+            h.textContent.toUpperCase().includes(text.toUpperCase())
+        );
+        if (title) box.scrollTop = title.offsetTop - 10;
     }
 
     scrollSideManual(dy) {
@@ -315,15 +331,16 @@ export default class ServerRoomScene extends Phaser.Scene {
         this.prompt.setVisible(false);
 
         const html = `
-            <div style="width:820px;background:#1a1010;border:4px solid #ff7043;border-radius:8px;
+            <div style="box-sizing:border-box;width:700px;background:#1a1010;border:4px solid #ff7043;border-radius:8px;
                         padding:20px 28px;font-family:monospace;font-size:22px;color:#d8d2c0;">
                 <h2 style="margin:0 0 4px;color:#ff7043;">NAS — Ransomware em curso</h2>
-                <div style="color:#9a8f73;margin-bottom:10px;">Teclas 1 a 6 para escolher · E ou Esc para fechar</div>
+                <div style="color:#9a8f73;margin-bottom:10px;">Teclas 1 a 6 para escolher · Tab: manual · E ou Esc para fechar</div>
                 <div id="nasbody"></div>
             </div>`;
 
-        this.nasDom = this.add.dom(717, 548).createFromHTML(html).setDepth(200);
+        this.nasDom = this.add.dom(428, 548).createFromHTML(html).setDepth(200);
         this.nasBody = this.nasDom.node.querySelector('#nasbody');
+        this.openSideManual('NAS');
         this.renderNas();
     }
 
@@ -383,6 +400,7 @@ export default class ServerRoomScene extends Phaser.Scene {
     closeNas() {
         if (!this.nasOpen) return;
         this.nasDom.destroy();
+        this.closeSideManual();
         this.nasOpen = false;
     }
 
