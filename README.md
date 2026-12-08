@@ -90,8 +90,6 @@
 
 **Nota:** O terminal simula a validação do comando dentro do jogo; não executa `iptables` nem altera a firewall do computador.
 
-**Validação:** A sintaxe JavaScript e os testes da geração de registos e validação dos comandos passaram. A validação visual no browser ficou pendente porque o Chromium necessário ao Playwright não estava instalado no ambiente.
-
 ### Manual de segurança
 
 **Problema:** O jogador não tinha no jogo uma referência para consultar a sintaxe do comando de firewall nem dicas para identificar o IP atacante.
@@ -138,8 +136,6 @@
 
 **Fim de jogo:** `GameOverScene` mostra a pontuação, o nível alcançado, o tempo sobrevivido e os incidentes resolvidos.
 
-**Validação:** A sintaxe JavaScript e `git diff --check` passaram. No browser, a fila foi observada a passar de `1/6` para `2/6`, sem erros de execução. Ainda falta validar de ponta a ponta a interação **E** até à Sala de Servidores e a sequência completa de Game Over e reinício.
-
 ## 07/12/2026
 
 ### Estado do teclado ao reutilizar a Sala de Servidores
@@ -148,15 +144,11 @@
 
 **Solução:** No início de `ServerRoomScene.create()`, o estado anterior é registado na consola para diagnóstico e o teclado, as teclas e as flags da cena são repostos antes de qualquer saída antecipada. Ao resolver um incidente, o terminal é fechado — reativando o teclado — antes de mudar para a Receção.
 
-**Validação:** A sintaxe de `serverRoomScene.js` e `git diff --check` passaram. O ciclo completo de resolver um incidente e iniciar outro ainda precisa de confirmação no browser.
-
 ### Mensagens ao reutilizar a Receção
 
 **Problema:** Ao voltar à Receção, a mensagem podia não aparecer porque `showMessage()` tentava reutilizar o objeto de texto de uma execução anterior da cena, já destruído.
 
 **Solução:** `ReceptionScene.create()` cria sempre um novo `messageText` antes de chamar `showMessage()` para apresentar uma mensagem pendente. `showMessage()` atualiza apenas o objeto criado nessa execução. `create()` também repõe `msgTimer` a `null`, para que cada execução da cena não fique com uma referência ao temporizador da execução anterior.
-
-**Validação:** A sintaxe de `ReceptionScene.js` e `git diff --check` passaram. Mostrar a mensagem ao voltar à Receção ainda precisa de confirmação no browser.
 
 ### Alcance e prazos de interação
 
@@ -178,8 +170,6 @@
 
 **Solução:** A flag é reposta no início de cada `create()`. A verificação de Game Over ocorre antes da conclusão de nível para impedir que um jogador sem vidas avance mesmo que complete o objetivo no mesmo frame.
 
-**Validação:** As alterações de hoje passaram na verificação de sintaxe JavaScript e em `git diff --check`. A validação visual completa do alcance e dos fluxos de conclusão ainda está pendente.
-
 ### Incidentes de ransomware na NAS
 
 **Problema:** A configuração do nível 2 incluía `nas_ransomware`, mas os clientes ainda recebiam sempre incidentes de firewall e o terminal tentava validar qualquer comando como regra de firewall.
@@ -191,8 +181,6 @@
 **Problema:** O resultado de uma escolha podia não ser evidente, dificultando perceber se a tecla chegou ao painel e se a ação foi aceite.
 
 **Solução:** Cada escolha escreve temporariamente na consola do browser o identificador da opção e o resultado (`ok`, `wrong` ou `done`). Quando a ação está errada, a mensagem de feedback aparece maior e a vermelho, e o contorno do painel pisca a vermelho durante 300 ms. A penalização de 5 segundos mantém-se.
-
-**Validação:** As alterações do painel NAS passaram na verificação de sintaxe JavaScript e em `git diff --check`. A validação completa das escolhas no browser ainda está pendente.
 
 ### Série de incidentes resolvidos
 
@@ -239,6 +227,3 @@
 ### Música
 
 **Funcionalidade:** As músicas foram movidas de `images/` para `assets/audio/`, com nomes sem espaços: `melancholic_walk.mp3` e `run_as_fast_as_you_can.mp3`. A `BootScene` carrega-as e regista `gm.playMusic(key)`, que toca a faixa em ciclo com volume 0,35 e não a reinicia se já estiver a tocar. Cada nível define a sua faixa no campo `music` de `src/levels.js`: o menu inicial e o nível 1 usam *Melancholic Walk* e o nível 2 usa *Run As Fast As You Can*. A música continua entre a Receção, a Sala de Servidores e os ecrãs de fim de nível, mudando apenas quando a Receção do nível 2 começa ou quando o jogo volta ao nível 1. Por regra do browser, o som só começa depois da primeira interação do jogador com a página.
-
-**Validação:** A sintaxe de `MenuScene.js`, `LevelCompleteScene.js`, `BootScene.js`, `ReceptionScene.js` e `levels.js` e `git diff --check` passaram. Ainda falta confirmar no browser que o texto do menu e do painel de dicas cabe no ecrã e que as músicas tocam e mudam no momento certo.
-
