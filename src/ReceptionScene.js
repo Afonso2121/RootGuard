@@ -62,7 +62,6 @@ export default class ReceptionScene extends Phaser.Scene {
         this.player = new Player(this, SPAWN.x, SPAWN.y, 'up');
         this.physics.add.collider(this.player, this.walls);
         this.player.setDepth(10);
-        this.reachGfx = this.add.graphics().setDepth(50);
 
         this.scoreText = this.add
             .text(30, 20, '', {
@@ -229,7 +228,6 @@ export default class ReceptionScene extends Phaser.Scene {
         }
 
         this.player.move();
-        this.reachGfx.clear().lineStyle(2, 0x00ff66).strokeRectShape(this.getReachBox());
         this.syncClients();
         const goal = gm.level.goal ? `/${gm.level.goal.resolved}` : '';
         this.scoreText.setText(

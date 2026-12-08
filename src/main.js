@@ -17,7 +17,7 @@ new Phaser.Game({
     },
     physics: {
         default: 'arcade',
-        arcade: { debug: true }, // desligar no fim
+        arcade: { debug: false }, 
     },
     // Necessário para apresentar o terminal e o manual como elementos HTML.
     dom: { createContainer: true },
