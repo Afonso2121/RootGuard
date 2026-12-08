@@ -224,5 +224,21 @@
 
 **Solução estrutural:** A classe `Terminal`, em `src/Terminal.js`, recebe o incidente, fornece os registos iniciais, interpreta `clear` e valida os comandos através de `Incident`. Devolve o estado e o texto da resposta; `ServerRoomScene` mantém a apresentação DOM, os eventos de teclado e a transição quando o incidente é resolvido. Com o campo vazio, **A** preenche o comando completo para bloquear um IP e deixa o cursor no endereço; **P** faz o mesmo para uma porta. Com **Tab** abre-se ou fecha-se um manual lateral, que pode ser percorrido com as setas **↑/↓**. Comandos válidos mas dirigidos ao IP ou à porta errados retiram 5 segundos ao prazo; outros erros tocam o som de falha. O manual lateral fecha-se automaticamente com o terminal.
 
-**Validação:** Os ficheiros JavaScript alterados passaram na verificação de sintaxe e em `git diff --check`. Foram também verificados os comportamentos básicos de tempo e atendimento de `Client` e as respostas de sucesso, erro e `clear` de `Terminal`.
+### Dicas do nível seguinte
+
+**Problema:** Ao concluir o nível 1, o jogador passava para o nível 2 sem saber que surgiam novos tipos de ataque (bloqueio de porta e ransomware na NAS) nem como resolvê-los.
+
+**Solução:** Cada nível em `src/levels.js` pode ter uma lista `tips`. A `LevelCompleteScene` mostra, num painel, as dicas do nível seguinte com o título `A SEGUIR: NÍVEL X — NOME`. As dicas do nível 2 explicam o ritmo mais rápido e os 45 s para resolver, o comando para bloquear portas (e o atalho **P**), como reconhecer o ransomware pelo alerta laranja e resolvê-lo na NAS pela ordem do manual, a penalização de 5 s pelas ações erradas e o facto de o nível não ter fim. Se o nível seguinte não tiver dicas, ou se for o fim do jogo, o ecrã mantém a disposição original.
+
+### Controlos e dicas do menu inicial
+
+**Problema:** O menu inicial não mostrava todos os controlos: faltavam os atalhos do terminal (**Enter**, **A**, **P**, **Tab**, **↑/↓**, `clear`), as teclas **1–6** da NAS e a desistência na porta. Indicava também apenas **Esc** para fechar o manual e a NAS, que também fecham com **E**.
+
+**Solução:** As instruções foram divididas em duas colunas para caberem no ecrã. A coluna da esquerda tem os controlos gerais, do terminal e da NAS; a da direita tem as dicas: como atender, para que serve cada equipamento, como identificar o IP atacante, que **A** e **P** só funcionam com a linha vazia, a penalização de 5 s por IP ou porta errados, que o tempo do cliente continua a contar na Sala de Servidores, que desistir ou deixar o tempo esgotar custa uma vida e que 3 incidentes seguidos dão +1 vida. A indicação **Prime ENTER para jogar** desceu para `y = 970`.
+
+### Música
+
+**Funcionalidade:** As músicas foram movidas de `images/` para `assets/audio/`, com nomes sem espaços: `melancholic_walk.mp3` e `run_as_fast_as_you_can.mp3`. A `BootScene` carrega-as e regista `gm.playMusic(key)`, que toca a faixa em ciclo com volume 0,35 e não a reinicia se já estiver a tocar. Cada nível define a sua faixa no campo `music` de `src/levels.js`: o menu inicial e o nível 1 usam *Melancholic Walk* e o nível 2 usa *Run As Fast As You Can*. A música continua entre a Receção, a Sala de Servidores e os ecrãs de fim de nível, mudando apenas quando a Receção do nível 2 começa ou quando o jogo volta ao nível 1. Por regra do browser, o som só começa depois da primeira interação do jogador com a página.
+
+**Validação:** A sintaxe de `MenuScene.js`, `LevelCompleteScene.js`, `BootScene.js`, `ReceptionScene.js` e `levels.js` e `git diff --check` passaram. Ainda falta confirmar no browser que o texto do menu e do painel de dicas cabe no ecrã e que as músicas tocam e mudam no momento certo.
 

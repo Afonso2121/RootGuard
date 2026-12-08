@@ -49,6 +49,7 @@ export default class ReceptionScene extends Phaser.Scene {
 
     create() {
         this.ending = false;
+        gm.playMusic(gm.level.music);
         this.add.image(0, 0, 'main_room2').setOrigin(0).setDisplaySize(W, H);
 
         this.walls = this.physics.add.staticGroup();
