@@ -227,3 +227,17 @@
 ### Música
 
 **Funcionalidade:** As músicas foram movidas de `images/` para `assets/audio/`, com nomes sem espaços: `melancholic_walk.mp3` e `run_as_fast_as_you_can.mp3`. A `BootScene` carrega-as e regista `gm.playMusic(key)`, que toca a faixa em ciclo com volume 0,35 e não a reinicia se já estiver a tocar. Cada nível define a sua faixa no campo `music` de `src/levels.js`: o menu inicial e o nível 1 usam *Melancholic Walk* e o nível 2 usa *Run As Fast As You Can*. A música continua entre a Receção, a Sala de Servidores e os ecrãs de fim de nível, mudando apenas quando a Receção do nível 2 começa ou quando o jogo volta ao nível 1. Por regra do browser, o som só começa depois da primeira interação do jogador com a página.
+
+## 08/12/2026
+
+### Manual lateral no painel da NAS
+
+**Problema:** Durante um incidente de ransomware, o jogador tinha de sair do painel da NAS e ir até ao livro para consultar a ordem dos passos, perdendo tempo enquanto o prazo do cliente continuava a contar.
+
+**Solução:** Ao abrir a NAS, o painel passa a ocupar a metade esquerda do ecrã (700 px de largura) e o manual lateral abre-se automaticamente à direita, já posicionado na secção **NAS (ransomware)**. Dentro do painel, **Tab** fecha ou volta a abrir o manual nessa secção e as setas **↑/↓** percorrem-no. O método `scrollSideManualTo(texto)` da `ServerRoomScene` salta para a secção cujo título contém o texto indicado; o terminal continua a abrir o manual no início. O manual lateral fecha-se juntamente com o painel da NAS, incluindo quando o jogador é expulso da sala ou perde o jogo.
+
+### Tempo de espera no nível 2
+
+**Problema:** O nível 2 usava o mesmo tempo de espera na Receção que o nível 1 (120 segundos), por isso a pressão sobre o jogador não aumentava o suficiente ao mudar de nível.
+
+**Solução:** Para aumentar a dificuldade, a paciência (`patience`) do nível 2 em `src/levels.js`, ou seja, o tempo que cada cliente fica à espera na Receção antes de ir embora, foi reduzida de 120 para 100 segundos. O tempo para resolver o incidente depois de o atender (`solveTime`) não foi alterado e continua nos 45 segundos.
